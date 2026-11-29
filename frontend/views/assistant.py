@@ -42,16 +42,11 @@ def _suggest(q: str):
 
 def render():
     ss = st.session_state
-    store = state.get_store()
-    ui.section("PathBridge AI Career Assistant",
-               "Ask in plain language. Every recommendation is grounded in PathBridge opportunity records.", "Cortex AI")
-    engine = f"Snowflake Cortex ({settings.CORTEX_MODEL})" if store.backend == "snowflake" else "Deterministic fallback (no Snowflake session)"
-    remaining = max(0, settings.CORTEX_MAX_CALLS_PER_SESSION - ss.ai_calls)
-    st.markdown(
-        f'<div class="pb-chips">{ui.chip("Engine: " + engine, "blue")}'
-        f'{ui.chip(f"{remaining} AI calls left this session", "amber")}{ui.chip("Grounded in records", "green")}</div>',
-        unsafe_allow_html=True,
-    )
+    ui.section("Career Assistant",
+               "Ask in plain language about opportunities, eligibility and next steps. Answers are based on real "
+               "PathBridge listings.", "Assistant")
+    if ss.ai_calls >= settings.CORTEX_MAX_CALLS_PER_SESSION:
+        st.caption("You've reached this session's limit for detailed answers - quick answers are still available.")
 
     cols = st.columns(len(SUGGESTIONS))
     for col, q in zip(cols, SUGGESTIONS):
@@ -65,19 +60,19 @@ def render():
 
     if not ss.chat:
         with st.container(border=True):
-            st.markdown("**Hi! I'm PathBridge AI.** I compare your profile with every opportunity record and explain "
-                        "what fits, what you're eligible for, and what to do next. Pick a suggestion above or type a question.")
+            st.markdown("**Hi! I'm the PathBridge Career Assistant.** I compare your profile with open listings and explain "
+                        "what fits, what you're eligible for, and what to do next. Pick a suggestion or type a question.")
     for i, m in enumerate(ss.chat):
-        with st.chat_message(m["role"], avatar=":material/person:" if m["role"] == "user" else ":material/auto_awesome:"):
+        with st.chat_message(m["role"], avatar=":material/person:" if m["role"] == "user" else ":material/forum:"):
             st.markdown(m["content"])
             if m["role"] == "assistant":
-                st.caption(f"Answered by: {m['engine']} | All records are demonstration data")
+                st.caption("Suggestions are based on PathBridge listings - confirm details on the official site.")
                 cited = [state.opp_by_id(c) for c in m.get("cited", [])]
                 cited = [c for c in cited if c]
                 if cited:
                     bcols = st.columns(min(3, len(cited)))
                     for j, o in enumerate(cited[:3]):
-                        bcols[j].button(f"Open: {o['TITLE']}", key=f"ai_open_{i}_{j}", on_click=state.go,
-                                        args=("Discover", o["OPPORTUNITY_ID"]), width="stretch")
+                        bcols[j].button(f"Open: {o['TITLE'][:40]}", key=f"ai_open_{i}_{j}", on_click=state.go,
+                                        args=(None, o["OPPORTUNITY_ID"]), width="stretch")
     if ss.chat:
         st.button("Clear conversation", on_click=lambda: ss.update(chat=[]), icon=":material/delete_sweep:")

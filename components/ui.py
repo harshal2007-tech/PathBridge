@@ -1,6 +1,6 @@
-﻿"""Reusable UI components and the PathBridge theme.
+﻿"""PathBridge design system: theme CSS + reusable components.
 
-All dynamic text is passed through html.escape before being rendered as HTML.
+All dynamic text is escaped with html.escape before being rendered as HTML; URLs are restricted to https.
 """
 from __future__ import annotations
 
@@ -11,143 +11,172 @@ import streamlit as st
 
 from frontend import state
 
-NAVY = "#0A1A3F"
-BLUE = "#2F6BFF"
-CYAN = "#00C2FF"
-
-CATEGORY_STYLE = {
-    "Hackathons": ("#7C5CFF", "HK"),
-    "Internships": ("#2F6BFF", "IN"),
-    "Jobs": ("#00A3FF", "JB"),
-    "Scholarships": ("#00B894", "SC"),
-    "Events": ("#FF8A3D", "EV"),
-    "Courses and Certifications": ("#E84393", "CC"),
-    "Mentorship Programs": ("#13C2C2", "MP"),
+CATEGORY_STYLE = {  # category -> (material symbol, short label)
+    "Hackathons": ("code", "Hackathon"),
+    "Internships": ("work_history", "Internship"),
+    "Jobs": ("business_center", "Job"),
+    "Scholarships": ("school", "Scholarship"),
+    "Events": ("event", "Event"),
+    "Competitions": ("emoji_events", "Competition"),
+    "Courses and Certifications": ("menu_book", "Course"),
+    "Mentorship Programs": ("diversity_3", "Mentorship"),
 }
 
 CSS = """
 <style>
-:root { --navy:#0A1A3F; --navy2:#0F2557; --blue:#2F6BFF; --cyan:#00C2FF; --ink:#0B1533; --muted:#5B6B8C;
-        --line:#E3E9F5; --bg:#F5F8FF; }
-html, body, [class*="css"], .stApp { font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif; }
-.stApp { background: var(--bg); }
-.block-container { padding-top: 1.6rem; padding-bottom: 3rem; max-width: 1240px; }
-h1, h2, h3 { color: var(--ink); letter-spacing: -0.02em; }
+:root { --bg:#080B09; --bg2:#101512; --card:#151C17; --neon:#B6FF4A; --green:#78D83C; --text:#FFFFFF;
+        --muted:#A0AAA2; --line:#28342B; --card2:#1A231D; }
+html, body, .stApp, [class*="css"] { font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif; }
+.stApp { background: var(--bg); color: var(--text); }
+.block-container { padding-top: 1.2rem; padding-bottom: 4rem; max-width: 1280px; }
+h1, h2, h3, h4 { color: var(--text); letter-spacing: -0.025em; }
+a { color: var(--neon); }
+.ms { font-family: 'Material Symbols Rounded'; font-weight: normal; font-style: normal; line-height: 1;
+      letter-spacing: normal; text-transform: none; display: inline-block; white-space: nowrap; direction: ltr;
+      -webkit-font-feature-settings: 'liga'; font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased; }
+header[data-testid="stHeader"] { background: transparent; }
 
 /* Sidebar */
-section[data-testid="stSidebar"] { background: linear-gradient(180deg, #0A1A3F 0%, #0F2557 100%); }
-section[data-testid="stSidebar"] * { color: #DCE6FF !important; }
-section[data-testid="stSidebar"] [data-baseweb="select"] > div { background: rgba(255,255,255,.08) !important; border-color: rgba(255,255,255,.2) !important; }
-section[data-testid="stSidebar"] [data-baseweb="select"] * { color: #FFFFFF !important; }
-section[data-testid="stSidebar"] div[role="radiogroup"] label { padding: 8px 12px; border-radius: 10px; margin-bottom: 2px;
-        transition: background .15s; width: 100%; }
-section[data-testid="stSidebar"] div[role="radiogroup"] label:hover { background: rgba(47,107,255,.18); }
-section[data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked) { background: linear-gradient(90deg, rgba(47,107,255,.55), rgba(0,194,255,.25)); }
+section[data-testid="stSidebar"] { background: var(--bg2); border-right: 1px solid var(--line); }
+section[data-testid="stSidebar"] div[role="radiogroup"] { gap: 0; }
+section[data-testid="stSidebar"] div[role="radiogroup"] label { padding: 7px 12px; border-radius: 10px; margin: 0 0 1px; width: 100%;
+        transition: background .15s, color .15s; color: var(--muted); }
+section[data-testid="stSidebar"] div[role="radiogroup"] label p { font-size: .92rem; }
+section[data-testid="stSidebar"] div[role="radiogroup"] label:hover { background: var(--card); color: var(--text); }
+section[data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked) { background: rgba(182,255,74,.10); color: var(--neon);
+        box-shadow: inset 2px 0 0 var(--neon); }
 section[data-testid="stSidebar"] div[role="radiogroup"] label > div:first-child { display: none; }
-.pb-brand { display:flex; align-items:center; gap:10px; font-weight:800; font-size:1.35rem; color:#fff !important; margin: 4px 0 18px; }
-.pb-logo { width:34px; height:34px; border-radius:10px; background: linear-gradient(135deg, var(--blue), var(--cyan));
-        display:flex; align-items:center; justify-content:center; font-weight:900; color:#fff !important; box-shadow: 0 6px 18px rgba(0,194,255,.35); }
+.pb-brand { display:flex; align-items:center; gap:10px; font-weight:800; font-size:1.25rem; color:#fff; margin: 2px 0 14px; letter-spacing:-.02em; }
+.pb-logo { width:32px; height:32px; border-radius:9px; background: var(--neon); color: var(--bg); display:flex; align-items:center;
+        justify-content:center; font-size:20px; box-shadow: 0 0 24px rgba(182,255,74,.35); }
+.pb-user { display:flex; gap:10px; align-items:center; padding:10px; border:1px solid var(--line); border-radius:12px; background: var(--card); }
+.pb-user .av { width:34px; height:34px; border-radius:10px; background:#24301F; color:var(--neon); display:flex; align-items:center; justify-content:center; font-weight:800; }
+.pb-user b { display:block; font-size:.88rem; } .pb-user span { color:var(--muted); font-size:.75rem; }
 
 /* Buttons */
-.stButton > button, .stLinkButton > a, .stFormSubmitButton > button { border-radius: 10px; font-weight: 600; border: 1px solid var(--line); transition: all .15s; }
-.stButton > button[kind="primary"], .stFormSubmitButton > button[kind="primary"] { background: linear-gradient(90deg, var(--blue), #4F8BFF); border: none; color:#fff; box-shadow: 0 6px 16px rgba(47,107,255,.28); }
-.stButton > button:not([kind="primary"]), .stLinkButton > a, [data-testid="stPopover"] button { background:#fff !important; color: var(--ink) !important; }
-.stButton > button:hover { transform: translateY(-1px); border-color: var(--blue); }
-section[data-testid="stSidebar"] .stButton > button:not([kind="primary"]) { background: rgba(255,255,255,.08) !important; color:#fff !important; }
+.stButton > button, .stLinkButton > a, .stFormSubmitButton > button, [data-testid="stPopover"] button {
+  border-radius: 10px; font-weight: 600; border: 1px solid var(--line); background: var(--card); color: var(--text);
+  transition: transform .15s, border-color .15s, background .15s; }
+.stButton > button:hover, .stLinkButton > a:hover, [data-testid="stPopover"] button:hover { border-color: var(--neon); color: var(--neon); transform: translateY(-1px); }
+.stButton > button[kind="primary"], .stFormSubmitButton > button[kind="primary"], .stLinkButton > a[kind="primary"] {
+  background: var(--neon); color: #0A0F0A !important; border: 1px solid var(--neon); }
+.stButton > button[kind="primary"]:hover, .stFormSubmitButton > button[kind="primary"]:hover, .stLinkButton > a[kind="primary"]:hover {
+  background: #C6FF6E; color: #0A0F0A !important; box-shadow: 0 0 24px rgba(182,255,74,.28); }
+.stButton > button[kind="primary"] p, .stLinkButton > a[kind="primary"] p { color: #0A0F0A !important; }
 
-/* Bordered containers -> cards */
-div[data-testid="stVerticalBlockBorderWrapper"]:has(> div > div > div > div .pb-card-marker),
-div[data-testid="stVerticalBlockBorderWrapper"] { border-radius: 16px; }
-div[data-testid="stVerticalBlockBorderWrapper"] { background: #fff; border-color: var(--line) !important; box-shadow: 0 2px 10px rgba(16,37,87,.05); transition: box-shadow .2s, transform .2s; }
-div[data-testid="stVerticalBlockBorderWrapper"]:hover { box-shadow: 0 10px 28px rgba(16,37,87,.10); }
+/* Inputs */
+[data-baseweb="input"], [data-baseweb="select"] > div, [data-baseweb="textarea"], .stTextArea textarea {
+  background: var(--bg2) !important; border-color: var(--line) !important; border-radius: 10px !important; }
+[data-baseweb="tag"] { background: rgba(182,255,74,.14) !important; color: var(--neon) !important; }
+[data-baseweb="tag"] span { color: var(--neon) !important; }
+
+/* Cards (bordered containers) */
+div[data-testid="stVerticalBlockBorderWrapper"] { background: var(--card); border: 1px solid var(--line) !important; border-radius: 16px;
+  transition: border-color .2s, transform .2s; animation: pbFade .35s ease both; }
+div[data-testid="stVerticalBlockBorderWrapper"]:hover { border-color: #3A4A3D !important; }
+@keyframes pbFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* Top navbar (landing) */
+.pb-nav { display:flex; align-items:center; justify-content:space-between; padding: 6px 0 18px; border-bottom: 1px solid var(--line); margin-bottom: 26px; }
+.pb-nav .links { display:flex; gap: 26px; color: var(--muted); font-size: .92rem; }
+.pb-nav .links span:hover { color: var(--text); }
 
 /* Hero */
-.pb-hero { position:relative; overflow:hidden; border-radius: 24px; padding: 56px 48px; color:#fff;
-        background: radial-gradient(1200px 400px at 85% -10%, rgba(0,194,255,.45), transparent 60%),
-                    radial-gradient(800px 380px at -10% 120%, rgba(47,107,255,.55), transparent 60%),
-                    linear-gradient(135deg, #07122E 0%, #0A1A3F 45%, #102A6B 100%);
-        box-shadow: 0 24px 60px rgba(10,26,63,.35); }
-.pb-hero h1 { color:#fff; font-size: 3.1rem; line-height:1.08; margin: 14px 0 12px; font-weight: 800; }
-.pb-hero h1 span { background: linear-gradient(90deg, #6EA8FF, var(--cyan)); -webkit-background-clip:text; background-clip:text; color: transparent; }
-.pb-hero p { color:#C9D6F5; font-size:1.13rem; max-width: 640px; }
-.pb-pill { display:inline-block; padding:6px 14px; border-radius: 999px; background: rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.2);
-        font-size:.82rem; color:#DCE6FF; font-weight:600; }
-.pb-hero-stats { display:flex; gap: 36px; margin-top: 28px; flex-wrap: wrap; }
-.pb-hero-stats div b { display:block; font-size:1.8rem; color:#fff; }
-.pb-hero-stats div span { color:#9FB3E0; font-size:.85rem; }
-.pb-orb { position:absolute; right:48px; top:48px; width:260px; height:260px; border-radius:50%;
-        background: conic-gradient(from 180deg, rgba(0,194,255,.0), rgba(0,194,255,.55), rgba(47,107,255,.0));
-        filter: blur(2px); opacity:.55; animation: spin 14s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
+.pb-hero { position:relative; overflow:hidden; border:1px solid var(--line); border-radius: 24px; padding: 64px 56px 56px;
+  background: radial-gradient(700px 320px at 85% 0%, rgba(182,255,74,.10), transparent 65%), var(--bg2); }
+.pb-hero:before { content:""; position:absolute; inset:0; background-image: linear-gradient(var(--line) 1px, transparent 1px),
+  linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: 44px 44px; opacity:.28;
+  mask-image: radial-gradient(ellipse at 70% 20%, #000 10%, transparent 70%); -webkit-mask-image: radial-gradient(ellipse at 70% 20%, #000 10%, transparent 70%); }
+.pb-hero > * { position:relative; }
+.pb-pill { display:inline-flex; align-items:center; gap:8px; padding:6px 14px; border-radius:999px; border:1px solid var(--line);
+  background: var(--card); font-size:.8rem; color: var(--muted); font-weight:600; }
+.pb-pill i { width:7px; height:7px; border-radius:50%; background: var(--neon); box-shadow: 0 0 10px var(--neon); animation: pbPulse 2s infinite; }
+@keyframes pbPulse { 50% { opacity: .35; } }
+.pb-hero h1 { font-size: 3.6rem; line-height: 1.04; margin: 20px 0 16px; font-weight: 800; max-width: 820px; letter-spacing: -.04em; }
+.pb-hero h1 em { font-style: normal; color: var(--neon); }
+.pb-hero p.sub { color: var(--muted); font-size: 1.15rem; max-width: 620px; margin: 0; }
+.pb-metrics { display:flex; gap: 44px; margin-top: 36px; flex-wrap: wrap; }
+.pb-metrics b { display:block; font-size: 1.9rem; color: var(--text); font-weight: 800; letter-spacing:-.03em; }
+.pb-metrics span { color: var(--muted); font-size: .84rem; }
 
-/* Sections */
-.pb-eyebrow { color: var(--blue); font-weight:700; letter-spacing:.12em; text-transform:uppercase; font-size:.75rem; }
-.pb-section-title { font-size:1.7rem; font-weight:800; color:var(--ink); margin: 2px 0 4px; letter-spacing:-.02em; }
-.pb-section-sub { color: var(--muted); margin-bottom: 14px; }
+/* Section headings */
+.pb-eyebrow { color: var(--neon); font-weight:700; letter-spacing:.14em; text-transform:uppercase; font-size:.72rem; }
+.pb-title { font-size: 1.75rem; font-weight: 800; color: var(--text); margin: 4px 0 4px; letter-spacing: -.03em; }
+.pb-sub { color: var(--muted); margin-bottom: 16px; font-size: .98rem; }
 
 /* Stat cards */
-.pb-stat { background:#fff; border:1px solid var(--line); border-radius:16px; padding:18px 20px; box-shadow: 0 2px 10px rgba(16,37,87,.05); height:100%; }
-.pb-stat .lbl { color: var(--muted); font-size:.82rem; font-weight:600; text-transform:uppercase; letter-spacing:.06em; }
-.pb-stat .val { font-size: 2rem; font-weight: 800; color: var(--ink); margin-top: 4px; }
-.pb-stat .sub { color: var(--muted); font-size:.85rem; }
-.pb-stat .bar { height:4px; border-radius:4px; background: linear-gradient(90deg, var(--blue), var(--cyan)); margin-bottom:12px; width:44px; }
+.pb-stat { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; height: 100%; }
+.pb-stat .top { display:flex; justify-content:space-between; align-items:center; color: var(--muted); font-size: .8rem; font-weight: 600; }
+.pb-stat .top .ms { color: var(--neon); font-size: 20px; }
+.pb-stat .val { font-size: 2rem; font-weight: 800; margin-top: 8px; letter-spacing: -.03em; }
+.pb-stat .hint { color: var(--muted); font-size: .8rem; }
 
 /* Opportunity card */
-.pb-opp-head { display:flex; gap:12px; align-items:flex-start; }
-.pb-ic { min-width:42px; width:42px; height:42px; border-radius:12px; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:800; font-size:.8rem; }
-.pb-opp-title { font-weight:750; font-size:1.05rem; color:var(--ink); line-height:1.3; }
-.pb-opp-org { color: var(--muted); font-size:.86rem; }
-.pb-chips { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 6px; }
-.pb-chip { padding:3px 10px; border-radius:999px; font-size:.75rem; font-weight:600; background:#EEF3FF; color:#2F4A8A; border:1px solid #DDE6FB; }
-.pb-chip.blue { background: rgba(47,107,255,.1); color: var(--blue); border-color: rgba(47,107,255,.25); }
-.pb-chip.green { background:#E7F8F1; color:#0B8A5F; border-color:#BFEBD9; }
-.pb-chip.red { background:#FDECEC; color:#C0392B; border-color:#F6C9C4; }
-.pb-chip.amber { background:#FFF4E5; color:#B76E00; border-color:#FFE0B2; }
-.pb-chip.demo { background:#F3F0FF; color:#5B3FD6; border-color:#DDD3FF; }
-.pb-match { margin-left:auto; text-align:right; }
-.pb-match b { font-size:1.25rem; color: var(--blue); }
-.pb-match span { display:block; font-size:.7rem; color: var(--muted); text-transform:uppercase; letter-spacing:.06em; }
-.pb-desc { color:#3B4A6B; font-size:.9rem; margin: 6px 0; }
-.pb-reason { color:#0B8A5F; font-size:.82rem; }
-.pb-meta { color: var(--muted); font-size:.82rem; }
+.pb-card-head { display:flex; gap:12px; align-items:flex-start; }
+.pb-ic { width:44px; min-width:44px; height:44px; border-radius:12px; background: var(--card2); border:1px solid var(--line);
+  display:flex; align-items:center; justify-content:center; color: var(--neon); font-size: 22px; }
+.pb-card-title { font-weight: 700; font-size: 1.02rem; line-height: 1.3; color: var(--text); }
+.pb-card-org { color: var(--muted); font-size: .84rem; margin-top: 2px; }
+.pb-match { margin-left:auto; text-align:right; min-width: 56px; }
+.pb-match b { font-size: 1.15rem; color: var(--neon); }
+.pb-match span { display:block; font-size: .66rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.pb-chips { display:flex; flex-wrap:wrap; gap:6px; margin: 12px 0 8px; }
+.pb-chip { display:inline-flex; align-items:center; gap:4px; padding: 3px 10px; border-radius: 999px; font-size: .74rem; font-weight: 600;
+  background: var(--bg2); color: var(--muted); border: 1px solid var(--line); }
+.pb-chip .ms { font-size: 14px; }
+.pb-chip.neon { color: var(--neon); border-color: rgba(182,255,74,.35); background: rgba(182,255,74,.07); }
+.pb-chip.warn { color: #FFC857; border-color: rgba(255,200,87,.35); background: rgba(255,200,87,.07); }
+.pb-chip.bad { color: #FF7A7A; border-color: rgba(255,122,122,.35); background: rgba(255,122,122,.07); }
+.pb-chip.demo { color: #B9A8FF; border-color: rgba(185,168,255,.35); background: rgba(185,168,255,.07); }
+.pb-facts { display:grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; margin: 6px 0 4px; }
+.pb-facts div { font-size: .8rem; color: var(--muted); } .pb-facts b { color: var(--text); font-weight: 600; }
+.pb-desc { color: #C4CCC6; font-size: .88rem; margin: 6px 0; line-height: 1.5; }
+.pb-reason { color: var(--green); font-size: .8rem; }
+.pb-meta { color: var(--muted); font-size: .8rem; }
+.pb-src { color: var(--muted); font-size: .74rem; margin-top: 6px; }
 
 /* Category tiles */
-.pb-cat { background:#fff; border:1px solid var(--line); border-radius:16px; padding:16px; height: 100%; }
-.pb-cat b { display:block; color:var(--ink); margin-top:10px; }
-.pb-cat span { color:var(--muted); font-size:.85rem; }
+.pb-cat { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; height: 100%; transition: border-color .2s; }
+.pb-cat:hover { border-color: rgba(182,255,74,.5); }
+.pb-cat b { display:block; margin-top: 12px; font-size: 1rem; } .pb-cat span { color: var(--muted); font-size: .84rem; }
 
-/* Feature/how cards */
-.pb-feature { background:#fff; border:1px solid var(--line); border-radius:18px; padding:22px; height:100%; }
-.pb-feature .num { width:36px; height:36px; border-radius:10px; background:linear-gradient(135deg,var(--blue),var(--cyan)); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:800; }
-.pb-feature h4 { margin:12px 0 6px; color:var(--ink); }
-.pb-feature p { color:var(--muted); font-size:.92rem; margin:0; }
+.pb-feature { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px; height: 100%; }
+.pb-feature .num { width: 38px; height: 38px; border-radius: 10px; background: rgba(182,255,74,.1); border:1px solid rgba(182,255,74,.3);
+  color: var(--neon); display:flex; align-items:center; justify-content:center; font-weight: 800; font-size: 20px; }
+.pb-feature h4 { margin: 14px 0 6px; font-size: 1.02rem; } .pb-feature p { color: var(--muted); font-size: .9rem; margin: 0; line-height: 1.5; }
 
-/* Timeline / deadline rows */
-.pb-row { display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px dashed var(--line); }
-.pb-row:last-child { border-bottom:none; }
-.pb-date { min-width:54px; text-align:center; border-radius:12px; background:#EEF3FF; padding:6px 4px; }
-.pb-date b { display:block; color:var(--navy); font-size:1.1rem; line-height:1; }
-.pb-date span { font-size:.7rem; color:var(--muted); text-transform:uppercase; }
-.pb-phase { border-left: 3px solid var(--blue); padding: 4px 0 4px 18px; margin-bottom: 6px; }
+/* Rows */
+.pb-row { display:flex; align-items:center; gap:12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.pb-row:last-child { border-bottom: none; }
+.pb-date { min-width: 52px; text-align:center; border-radius: 12px; background: var(--bg2); border:1px solid var(--line); padding: 6px 4px; }
+.pb-date b { display:block; color: var(--neon); font-size: 1.1rem; line-height: 1; } .pb-date span { font-size: .66rem; color: var(--muted); text-transform: uppercase; }
 
-/* Profile banner */
-.pb-banner { border-radius:20px; padding:26px 28px; color:#fff; background: linear-gradient(120deg,#0A1A3F,#163A8F 60%,#1F6BFF);
-        display:flex; align-items:center; gap:20px; box-shadow: 0 16px 40px rgba(10,26,63,.25); }
-.pb-avatar { width:64px; height:64px; border-radius:18px; background: linear-gradient(135deg,var(--cyan),var(--blue)); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:1.4rem; }
-.pb-banner h2 { color:#fff; margin:0; font-size:1.5rem; }
-.pb-banner p { color:#C9D6F5; margin:2px 0 0; }
+/* Banner */
+.pb-banner { border: 1px solid var(--line); border-radius: 20px; padding: 26px 28px; background:
+  radial-gradient(500px 200px at 100% 0%, rgba(182,255,74,.10), transparent 70%), var(--bg2); display:flex; gap:20px; align-items:center; }
+.pb-banner .av { width: 60px; height: 60px; border-radius: 16px; background: var(--neon); color: var(--bg); display:flex; align-items:center;
+  justify-content:center; font-weight: 800; font-size: 1.4rem; }
+.pb-banner h2 { margin: 0; font-size: 1.55rem; } .pb-banner p { color: var(--muted); margin: 3px 0 0; }
 
-/* Kanban */
-.pb-col-head { font-weight:700; color:var(--ink); padding:8px 12px; border-radius:10px; background:#fff; border:1px solid var(--line); margin-bottom:10px; display:flex; justify-content:space-between; }
+.pb-progress { height: 6px; border-radius: 6px; background: var(--bg2); border:1px solid var(--line); overflow:hidden; }
+.pb-progress i { display:block; height:100%; background: var(--neon); }
 
-.pb-notice { background:#F3F0FF; border:1px solid #DDD3FF; color:#4B36B5; border-radius:12px; padding:10px 14px; font-size:.86rem; }
-.pb-footer { text-align:center; color:var(--muted); font-size:.85rem; margin-top:36px; }
+.pb-col-head { display:flex; justify-content:space-between; font-weight: 700; padding: 9px 12px; border-radius: 10px;
+  background: var(--bg2); border: 1px solid var(--line); margin-bottom: 10px; font-size: .88rem; }
+.pb-col-head span:last-child { color: var(--neon); }
+.pb-empty { text-align:center; padding: 38px 18px; border: 1px dashed var(--line); border-radius: 16px; color: var(--muted); }
+.pb-empty .ms { font-size: 36px; color: var(--neon); } .pb-empty b { display:block; color: var(--text); margin: 8px 0 4px; font-size: 1.05rem; }
+.pb-notice { background: var(--bg2); border: 1px solid var(--line); color: var(--muted); border-radius: 12px; padding: 10px 14px; font-size: .84rem; }
+.pb-footer { display:flex; justify-content:space-between; flex-wrap:wrap; gap: 12px; color: var(--muted); font-size: .84rem;
+  margin-top: 48px; padding-top: 22px; border-top: 1px solid var(--line); }
+[data-testid="stMetricValue"] { color: var(--text); }
+[data-testid="stChatMessage"] { background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+[data-testid="stExpander"] details { background: var(--card); border: 1px solid var(--line) !important; border-radius: 14px; }
 
-@media (max-width: 760px) {
-  .pb-hero { padding: 34px 22px; }
-  .pb-hero h1 { font-size: 2.1rem; }
-  .pb-orb { display:none; }
-  .pb-banner { flex-direction: column; align-items:flex-start; }
+@media (max-width: 900px) {
+  .pb-hero { padding: 40px 24px; } .pb-hero h1 { font-size: 2.35rem; } .pb-nav .links { display:none; }
+  .pb-metrics { gap: 24px; } .pb-banner { flex-direction: column; align-items: flex-start; }
+  .pb-facts { grid-template-columns: 1fr; }
 }
 </style>
 """
@@ -157,6 +186,16 @@ def e(v) -> str:
     return html.escape(str(v if v is not None else ""))
 
 
+def safe_url(url: str | None) -> str:
+    url = str(url or "")
+    return url if url.startswith("https://") else ""
+
+
+def icon(name: str, size: int | None = None) -> str:
+    style = f' style="font-size:{size}px"' if size else ""
+    return f'<span class="ms"{style}>{e(name)}</span>'
+
+
 def inject_css():
     st.markdown(CSS, unsafe_allow_html=True)
 
@@ -164,77 +203,102 @@ def inject_css():
 def section(title: str, sub: str = "", eyebrow: str = ""):
     st.markdown(
         (f'<div class="pb-eyebrow">{e(eyebrow)}</div>' if eyebrow else "")
-        + f'<div class="pb-section-title">{e(title)}</div>'
-        + (f'<div class="pb-section-sub">{e(sub)}</div>' if sub else ""),
+        + f'<div class="pb-title">{e(title)}</div>' + (f'<div class="pb-sub">{e(sub)}</div>' if sub else ""),
         unsafe_allow_html=True,
     )
 
 
-def stat(label: str, value, sub: str = ""):
+def stat(label: str, value, hint: str = "", ic: str = "insights"):
     st.markdown(
-        f'<div class="pb-stat"><div class="bar"></div><div class="lbl">{e(label)}</div>'
-        f'<div class="val">{e(value)}</div><div class="sub">{e(sub)}</div></div>',
-        unsafe_allow_html=True,
-    )
+        f'<div class="pb-stat"><div class="top"><span>{e(label)}</span>{icon(ic)}</div>'
+        f'<div class="val">{e(value)}</div><div class="hint">{e(hint)}</div></div>', unsafe_allow_html=True)
 
 
-def chip(text: str, kind: str = "") -> str:
-    return f'<span class="pb-chip {kind}">{e(text)}</span>'
+def chip(text: str, kind: str = "", ic: str = "") -> str:
+    return f'<span class="pb-chip {kind}">{icon(ic) if ic else ""}{e(text)}</span>' if text else ""
 
 
 def cat_icon(category: str) -> str:
-    color, abbr = CATEGORY_STYLE.get(category, (BLUE, "PB"))
-    return f'<div class="pb-ic" style="background:{color}">{abbr}</div>'
+    return f'<div class="pb-ic">{icon(CATEGORY_STYLE.get(category, ("star", ""))[0])}</div>'
 
 
 def deadline_chip(d: date | None) -> str:
     if not d:
-        return chip("Rolling")
+        return chip("Rolling", ic="schedule")
     days = (d - date.today()).days
     if days < 0:
-        return chip("Closed", "red")
-    if days <= 14:
-        return chip(f"{days}d left", "amber")
-    return chip(f"Due {d:%d %b %Y}", "blue")
+        return chip("Closed", "bad", "event_busy")
+    if days <= 7:
+        return chip(f"{days}d left" if days else "Closes today", "warn", "timer")
+    return chip(f"Due {d:%d %b}", ic="calendar_month")
 
 
-def demo_notice():
-    st.markdown(
-        '<div class="pb-notice"><b>Demonstration data.</b> All opportunities in this build are fictional records '
-        "created for the hackathon demo. Organizations are invented and links point to example.com.</div>",
-        unsafe_allow_html=True,
-    )
+def verification_badge(o: dict) -> str:
+    v = o.get("VERIFICATION") or ""
+    src = o.get("SOURCE_NAME") or "source"
+    if o.get("IS_DEMO_DATA") or v == "demo":
+        return chip("Demo listing", "demo", "science")
+    if v == "source_listed":
+        return chip(f"Listed on {src}", "neon", "verified")
+    if v == "expired":
+        return chip("Expired", "bad", "history")
+    return chip("Unverified", "warn", "help")
 
 
-def opportunity_card(o: dict, key: str, show_desc: bool = True, compact: bool = False):
+def source_line(o: dict) -> str:
+    if o.get("IS_DEMO_DATA"):
+        return '<div class="pb-src">Fictional demonstration record</div>'
+    checked = o.get("LAST_CHECKED_AT")
+    when = f" &middot; updated {checked:%d %b %Y}" if checked else ""
+    return f'<div class="pb-src">Source: {e(o.get("SOURCE_NAME"))}{when}</div>'
+
+
+def empty(title: str, text: str, ic: str = "search_off"):
+    st.markdown(f'<div class="pb-empty">{icon(ic)}<b>{e(title)}</b>{e(text)}</div>', unsafe_allow_html=True)
+
+
+def _facts(o: dict) -> str:
+    cat = o.get("CATEGORY")
+    pairs = []
+    if cat in ("Hackathons", "Competitions"):
+        pairs = [("Prize", o.get("STIPEND")), ("Team", o.get("TEAM_SIZE") or "See rules"), ("Mode", o.get("MODE")),
+                 ("Themes", (o.get("THEMES") or o.get("TAGS") or "").replace(",", ", ")[:48])]
+    elif cat in ("Internships", "Jobs"):
+        pairs = [("Pay", o.get("STIPEND") or "Not disclosed"), ("Location", o.get("LOCATION")),
+                 ("Skills", (o.get("REQUIRED_SKILLS") or "-").replace(",", ", ")[:48]),
+                 ("Eligibility", (o.get("ELIGIBILITY_TEXT") or o.get("ELIGIBLE_EDUCATION") or "").replace(",", ", ")[:48])]
+    elif cat == "Scholarships":
+        pairs = [("Amount", o.get("STIPEND") or "See source"), ("Eligibility", (o.get("ELIGIBILITY_TEXT")
+                 or o.get("ELIGIBLE_EDUCATION") or "").replace(",", ", ")[:48]),
+                 ("Min CGPA", o.get("MIN_CGPA") or "None"), ("Mode", o.get("MODE"))]
+    else:
+        pairs = [("Format", o.get("MODE")), ("Location", o.get("LOCATION")), ("Cost/Reward", o.get("STIPEND") or "-"),
+                 ("Topics", (o.get("TAGS") or "").replace(",", ", ")[:48])]
+    return '<div class="pb-facts">' + "".join(f"<div>{e(k)}: <b>{e(v)}</b></div>" for k, v in pairs if v) + "</div>"
+
+
+def opportunity_card(o: dict, key: str, show_desc: bool = False):
     saved = o["OPPORTUNITY_ID"] in state.saved_ids()
     with st.container(border=True):
-        match = (
-            f'<div class="pb-match"><b>{int(o["MATCH"])}%</b><span>match</span></div>' if o.get("MATCH") is not None else ""
-        )
-        where = o.get("MODE") or ""
-        if o.get("LOCATION") and o.get("LOCATION") != where:
-            where = f"{where} · {o['LOCATION']}" if where else o["LOCATION"]
-        chips = [chip(o["CATEGORY"], "blue"), deadline_chip(o.get("DEADLINE")), chip(where)]
+        match = (f'<div class="pb-match"><b>{int(o["MATCH"])}%</b><span>match</span></div>'
+                 if o.get("MATCH") is not None else "")
+        chips = [deadline_chip(o.get("DEADLINE")), chip(CATEGORY_STYLE.get(o["CATEGORY"], ("", o["CATEGORY"]))[1]),
+                 verification_badge(o)]
         if o.get("ELIGIBLE") is True:
-            chips.append(chip("Eligible", "green"))
+            chips.append(chip("Eligible", "neon", "check_circle"))
         elif o.get("ELIGIBLE") is False:
-            chips.append(chip("Check eligibility", "red"))
-        if o.get("IS_DEMO_DATA", True):
-            chips.append(chip("Demo data", "demo"))
-        body = (
-            f'<div class="pb-opp-head">{cat_icon(o["CATEGORY"])}<div><div class="pb-opp-title">{e(o["TITLE"])}</div>'
-            f'<div class="pb-opp-org">{e(o["ORGANIZATION"])} &middot; {e(o.get("STIPEND"))}</div></div>{match}</div>'
-            f'<div class="pb-chips">{"".join(chips)}</div>'
-        )
-        if show_desc and not compact:
-            body += f'<div class="pb-desc">{e(o.get("DESCRIPTION"))}</div>'
-        if o.get("REASONS") and not compact:
-            body += "".join(f'<div class="pb-reason">&#10003; {e(r)}</div>' for r in o["REASONS"][:2])
-        st.markdown(body, unsafe_allow_html=True)
-        c1, c2, c3 = st.columns([1.2, 1, 1])
-        c1.button("Details", key=f"{key}_v", on_click=state.go, args=("Discover", o["OPPORTUNITY_ID"]),
+            chips.append(chip("Check eligibility", "warn", "info"))
+        body = (f'<div class="pb-card-head">{cat_icon(o["CATEGORY"])}<div style="flex:1;min-width:0">'
+                f'<div class="pb-card-title">{e(o["TITLE"])}</div><div class="pb-card-org">{e(o["ORGANIZATION"])}</div>'
+                f'</div>{match}</div><div class="pb-chips">{"".join(chips)}</div>{_facts(o)}')
+        if show_desc and o.get("DESCRIPTION"):
+            body += f'<div class="pb-desc">{e(str(o["DESCRIPTION"])[:180])}</div>'
+        if o.get("REASONS"):
+            body += "".join(f'<div class="pb-reason">{icon("check", 14)} {e(r)}</div>' for r in o["REASONS"][:2])
+        st.markdown(body + source_line(o), unsafe_allow_html=True)
+        st.button("View details", key=f"{key}_v", on_click=state.go, args=(None, o["OPPORTUNITY_ID"]),
                   width="stretch", type="primary")
+        c2, c3 = st.columns(2)
         c2.button("Saved" if saved else "Save", key=f"{key}_s", on_click=state.toggle_save, args=(o["OPPORTUNITY_ID"],),
                   icon=":material/bookmark_added:" if saved else ":material/bookmark_add:", width="stretch")
         c3.button("Track", key=f"{key}_t", on_click=state.track, args=(o["OPPORTUNITY_ID"],),
@@ -249,14 +313,46 @@ def grid(items: list[dict], key: str, cols: int = 2, **kw):
                 opportunity_card(o, f"{key}_{i + j}_{o['OPPORTUNITY_ID']}", **kw)
 
 
+def paginate(items: list, key: str, page_size: int) -> list:
+    pages = max(1, -(-len(items) // page_size))
+    pk = f"{key}_page"
+    st.session_state.setdefault(pk, 1)
+    st.session_state[pk] = min(max(1, st.session_state[pk]), pages)
+    start = (st.session_state[pk] - 1) * page_size
+    return items[start:start + page_size], pages
+
+
+def pager(key: str, pages: int, total: int):
+    if pages <= 1:
+        return
+    pk = f"{key}_page"
+    cur = st.session_state[pk]
+    c1, c2, c3 = st.columns([1, 2, 1])
+    c1.button("Previous", key=f"{key}_prev", disabled=cur <= 1, width="stretch", icon=":material/chevron_left:",
+              on_click=lambda: st.session_state.update({pk: cur - 1}))
+    c2.markdown(f"<div style='text-align:center;padding-top:8px' class='pb-meta'>Page <b style='color:#fff'>{cur}</b> of "
+                f"{pages} &middot; {total} opportunities</div>", unsafe_allow_html=True)
+    c3.button("Next", key=f"{key}_next", disabled=cur >= pages, width="stretch", icon=":material/chevron_right:",
+              on_click=lambda: st.session_state.update({pk: cur + 1}))
+
+
 def deadline_rows(items: list[dict]) -> str:
     rows = []
     for o in items:
         d = o["DEADLINE"]
         rows.append(
             f'<div class="pb-row"><div class="pb-date"><b>{d:%d}</b><span>{d:%b}</span></div>'
-            f'<div style="flex:1"><div class="pb-opp-title" style="font-size:.95rem">{e(o["TITLE"])}</div>'
-            f'<div class="pb-meta">{e(o["CATEGORY"])} &middot; {e(o["ORGANIZATION"])}</div></div>'
-            f'{deadline_chip(d)}</div>'
-        )
+            f'<div style="flex:1;min-width:0"><div class="pb-card-title" style="font-size:.9rem">{e(o["TITLE"])}</div>'
+            f'<div class="pb-meta">{e(CATEGORY_STYLE.get(o["CATEGORY"], ("", o["CATEGORY"]))[1])} &middot; '
+            f'{e(o["ORGANIZATION"])}</div></div>{deadline_chip(d)}</div>')
     return "".join(rows)
+
+
+def progress(pct: float) -> str:
+    return f'<div class="pb-progress"><i style="width:{max(0, min(100, pct)):.0f}%"></i></div>'
+
+
+def demo_notice():
+    st.markdown('<div class="pb-notice">Listings marked <b>Demo listing</b> are fictional examples. All other listings '
+                'come from public sources and link to the original page - always confirm details on the official site '
+                'before applying.</div>', unsafe_allow_html=True)

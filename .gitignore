@@ -2,6 +2,8 @@
 .env
 .env.*
 !.env.example
+.convex/
+node_modules/
 *.pem
 *.p8
 *.key

@@ -11,6 +11,7 @@ CATEGORIES = [
     "Jobs",
     "Scholarships",
     "Events",
+    "Competitions",
     "Courses and Certifications",
     "Mentorship Programs",
 ]
@@ -172,6 +173,8 @@ def opportunities() -> list[dict]:
         rec = dict(zip(_COLS, row))
         rec["APPLY_URL"] = f"https://example.com/pathbridge-demo/{rec['OPPORTUNITY_ID'].lower()}"
         rec["IS_DEMO_DATA"] = True
+        rec["VERIFICATION"] = "demo"
+        rec["SOURCE_NAME"] = "PathBridge demo data"
         out.append(rec)
     return out
 

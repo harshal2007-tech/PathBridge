@@ -2,7 +2,7 @@
 import os
 
 APP_NAME = "PathBridge"
-TAGLINE = "Every opportunity. One intelligent path."
+TAGLINE = "Discover Opportunities. Unlock Your Potential."
 
 DATABASE = os.getenv("PATHBRIDGE_DATABASE", "PATHBRIDGE_DB")
 SCHEMA = os.getenv("PATHBRIDGE_SCHEMA", "APP")
@@ -17,8 +17,18 @@ MAX_QUESTION_CHARS = 500
 # When unset (and not running inside Snowflake) the app uses a local JSON demo store.
 LOCAL_CONNECTION_NAME = os.getenv("PATHBRIDGE_SNOWFLAKE_CONNECTION", "")
 
+# Application data backend: "auto" (Convex if configured -> Snowflake -> local JSON), "convex", "snowflake", "local".
+DATA_BACKEND = os.getenv("PATHBRIDGE_DATA_BACKEND", "auto").lower()
+LIVE_REFRESH_SECONDS = int(os.getenv("PATHBRIDGE_LIVE_REFRESH_SECONDS", "4"))
+
 LOCAL_STORE_PATH = os.getenv("PATHBRIDGE_LOCAL_STORE") or os.path.join(
     os.path.dirname(os.path.dirname(__file__)), ".local_data", "store.json")
 
-APPLICATION_STATUSES = ["Planning", "Applied", "Interview", "Offer", "Rejected"]
+APPLICATION_STATUSES = ["Interested", "Saved", "Applied", "Interview", "Selected", "Rejected"]
 DEFAULT_STUDENT_ID = "STU-DEMO-001"
+PAGE_SIZE = 12
+LIVE_SNAPSHOT_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "opportunities_live.json")
+# Auth hardening
+PBKDF2_ITERATIONS = 310_000
+MAX_FAILED_LOGINS = 5
+LOCKOUT_MINUTES = 15

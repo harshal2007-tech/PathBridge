@@ -1,0 +1,73 @@
+{
+  "run_at": "2026-11-29T08:14:37+00:00",
+  "sources": {
+    "Unstop": {
+      "status": "ok",
+      "collected": 222
+    },
+    "Devpost": {
+      "status": "ok",
+      "collected": 27
+    },
+    "Hack Club": {
+      "status": "ok",
+      "collected": 14
+    }
+  },
+  "link_only_sources": [
+    {
+      "name": "National Scholarship Portal (Govt. of India)",
+      "url": "https://scholarships.gov.in/",
+      "kind": "Scholarships",
+      "reason": "No public feed; robots.txt unreachable to automated clients"
+    },
+    {
+      "name": "AICTE Scholarships & Schemes",
+      "url": "https://www.aicte-india.org/schemes/students-development-schemes",
+      "kind": "Scholarships",
+      "reason": "No public feed; site blocks automated clients"
+    },
+    {
+      "name": "Buddy4Study",
+      "url": "https://www.buddy4study.com/scholarships",
+      "kind": "Scholarships",
+      "reason": "Listings render client-side via private APIs; linked, not collected"
+    },
+    {
+      "name": "HackLoop",
+      "url": "https://hackloop.tech/",
+      "kind": "Hackathons",
+      "reason": "robots.txt disallows /api/; linked, not collected"
+    },
+    {
+      "name": "Major League Hacking (MLH)",
+      "url": "https://mlh.io/seasons/2027/events",
+      "kind": "Hackathons",
+      "reason": "No public API; linked, not collected"
+    }
+  ],
+  "quality": {
+    "duplicates_skipped": 0,
+    "expired": 1,
+    "missing_fields": 0,
+    "stale": 0,
+    "broken_links": 0,
+    "links_checked": 0
+  },
+  "totals": {
+    "records": 256,
+    "open": 255,
+    "by_category": {
+      "Competitions": 30,
+      "Events": 41,
+      "Hackathons": 91,
+      "Internships": 60,
+      "Jobs": 32,
+      "Scholarships": 2
+    },
+    "by_verification": {
+      "expired": 1,
+      "source_listed": 255
+    }
+  }
+}

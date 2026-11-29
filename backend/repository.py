@@ -19,8 +19,9 @@ from database.seed_data import DEMO_STUDENTS, opportunities as seed_opportunitie
 
 STUDENT_FIELDS = [
     "STUDENT_ID", "FULL_NAME", "EMAIL", "EDUCATION_LEVEL", "FIELD_OF_STUDY", "INSTITUTION",
-    "GRADUATION_YEAR", "CGPA", "LOCATION", "SKILLS", "INTERESTS", "CAREER_GOAL",
+    "GRADUATION_YEAR", "CGPA", "LOCATION", "SKILLS", "INTERESTS", "CAREER_GOAL", "DEGREE", "BRANCH", "EDUCATION_YEAR",
 ]
+ACCOUNT_FIELDS = ["ACCOUNT_ID", "LOGIN", "AUTH_PROVIDER", "PASSWORD_HASH", "STUDENT_ID", "FAILED_ATTEMPTS", "LOCKED_UNTIL"]
 
 
 def new_id(prefix: str) -> str:
@@ -45,6 +46,12 @@ def normalize_opportunity(rec: dict) -> dict:
         rec[k] = float(rec[k]) if rec.get(k) is not None else None
     for k in ("MIN_GRAD_YEAR", "MAX_GRAD_YEAR"):
         rec[k] = int(rec[k]) if rec.get(k) is not None else None
+    rec.setdefault("VERIFICATION", "demo" if rec.get("IS_DEMO_DATA") else "unverified")
+    rec["VERIFICATION"] = rec["VERIFICATION"] or ("demo" if rec.get("IS_DEMO_DATA") else "unverified")
+    for k in ("SOURCE_NAME", "SOURCE_URL", "ELIGIBILITY_TEXT", "DOCUMENTS", "THEMES", "TEAM_SIZE", "URL_STATUS"):
+        rec[k] = rec.get(k) or ""
+    for k in ("COLLECTED_AT", "LAST_CHECKED_AT"):
+        rec[k] = to_date(rec.get(k))
     return rec
 
 
@@ -68,6 +75,8 @@ def get_snowpark_session():
 
 class SnowflakeStore:
     backend = "snowflake"
+    has_cortex = True
+    realtime = False
 
     def __init__(self, session):
         self.s = session
@@ -169,6 +178,27 @@ class SnowflakeStore:
             [new_id("AI"), student_id, question[:2000], response[:16000], engine, ",".join(opp_ids)[:1000]],
         )
 
+    # Accounts
+    def get_account(self, login: str) -> dict | None:
+        rows = self._rows(f"SELECT {', '.join(ACCOUNT_FIELDS)} FROM {self.fq}.STUDENT_ACCOUNTS WHERE LOGIN = ?",
+                          [login])
+        return rows[0] if rows else None
+
+    def create_account(self, acc: dict) -> None:
+        self._exec(
+            f"INSERT INTO {self.fq}.STUDENT_ACCOUNTS (ACCOUNT_ID, LOGIN, AUTH_PROVIDER, PASSWORD_HASH, STUDENT_ID) "
+            "VALUES (?, ?, ?, ?, ?)",
+            [acc["ACCOUNT_ID"], acc["LOGIN"], acc["AUTH_PROVIDER"], acc.get("PASSWORD_HASH"), acc["STUDENT_ID"]],
+        )
+
+    def record_login(self, login: str, success: bool, locked_until=None) -> None:
+        if success:
+            self._exec(f"UPDATE {self.fq}.STUDENT_ACCOUNTS SET FAILED_ATTEMPTS = 0, LOCKED_UNTIL = NULL, "
+                       "LAST_LOGIN_AT = CURRENT_TIMESTAMP() WHERE LOGIN = ?", [login])
+        else:
+            self._exec(f"UPDATE {self.fq}.STUDENT_ACCOUNTS SET FAILED_ATTEMPTS = FAILED_ATTEMPTS + 1, "
+                       "LOCKED_UNTIL = ? WHERE LOGIN = ?", [locked_until, login])
+
     def cortex_complete(self, model: str, prompt: str) -> str:
         if not re.fullmatch(r"[a-z0-9][a-z0-9.\-]{1,40}", model or ""):
             raise ValueError("Invalid Cortex model name")
@@ -180,6 +210,8 @@ class LocalStore:
     """JSON-file store used when no Snowflake session is available."""
 
     backend = "local"
+    has_cortex = False
+    realtime = False
     _lock = threading.Lock()
 
     def __init__(self, path: str | None = None):
@@ -206,7 +238,35 @@ class LocalStore:
             self._write(data)
 
     def list_opportunities(self) -> list[dict]:
-        return sorted((normalize_opportunity(o) for o in seed_opportunities()), key=lambda o: o["DEADLINE"])
+        recs = list(seed_opportunities())
+        if os.path.exists(settings.LIVE_SNAPSHOT_PATH):  # real listings collected by collectors/run.py
+            with open(settings.LIVE_SNAPSHOT_PATH, encoding="utf-8") as f:
+                recs += json.load(f)
+        return sorted((normalize_opportunity(o) for o in recs), key=lambda o: o["DEADLINE"] or date.max)
+
+    # Accounts
+    def get_account(self, login: str) -> dict | None:
+        return next((a for a in self._read().get("accounts", []) if a["LOGIN"] == login), None)
+
+    def create_account(self, acc: dict) -> None:
+        def fn(d):
+            accounts = d.setdefault("accounts", [])
+            if any(a["LOGIN"] == acc["LOGIN"] for a in accounts):
+                raise ValueError("Account already exists")
+            accounts.append({**{k: acc.get(k) for k in ACCOUNT_FIELDS}, "FAILED_ATTEMPTS": 0, "LOCKED_UNTIL": None})
+
+        self._update(fn)
+
+    def record_login(self, login: str, success: bool, locked_until=None) -> None:
+        def fn(d):
+            for a in d.get("accounts", []):
+                if a["LOGIN"] == login:
+                    if success:
+                        a.update(FAILED_ATTEMPTS=0, LOCKED_UNTIL=None)
+                    else:
+                        a.update(FAILED_ATTEMPTS=int(a.get("FAILED_ATTEMPTS") or 0) + 1, LOCKED_UNTIL=locked_until)
+
+        self._update(fn)
 
     def list_students(self) -> list[dict]:
         return sorted(self._read()["students"], key=lambda s: s["FULL_NAME"])
@@ -285,7 +345,13 @@ class LocalStore:
 
 def build_store():
     session = get_snowpark_session()
-    if session is not None:
+    if settings.DATA_BACKEND in ("auto", "convex"):
+        from backend.convex_store import build_convex_store
+
+        cx = build_convex_store(session)
+        if cx is not None:
+            return cx
+    if session is not None and settings.DATA_BACKEND != "local":
         try:
             session.sql(f"SELECT 1 FROM {settings.FQ}.OPPORTUNITIES LIMIT 1").collect()
             return SnowflakeStore(session)
