@@ -215,6 +215,7 @@ function card(o) {
     $("div", { class: "meta" },
       metaItem("clock", daysLeft(o.DEADLINE) <= 7 ? `${fmt(o.DEADLINE)} · ${daysLeft(o.DEADLINE) <= 0 ? "today" : daysLeft(o.DEADLINE) + "d left"}` : fmt(o.DEADLINE)),
       metaItem("pin", o.LOCATION || o.MODE || "See listing")),
+    o.STIPEND ? $("div", { class: "benefit" }, icon("award"), $("span", { text: String(o.STIPEND).slice(0, 70) })) : null,
     $("div", { class: "chips" }, $("span", { class: "chip", text: o.MODE || "Online" }),
       o.eligible === true ? $("span", { class: "chip neon", text: "Eligible" }) : null,
       t ? badge(t.STATUS) : null),
