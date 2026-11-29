@@ -1,0 +1,47 @@
+import { handler, ok, HttpError, OPP_RE } from "./_lib/http.js";
+import { sql, FQ } from "./_lib/sf.js";
+
+let cache = { at: 0, rows: [] };
+const TTL = 10 * 60e3;
+
+/** Open, real (non-demo) listings from Snowflake, cached per function instance for 10 minutes. */
+export async function openListings() {
+  if (Date.now() - cache.at < TTL && cache.rows.length) return cache.rows;
+  const rows = await sql(`SELECT OPPORTUNITY_ID, TITLE, ORGANIZATION, CATEGORY, DESCRIPTION, LOCATION, MODE,
+      TO_VARCHAR(DEADLINE, 'YYYY-MM-DD') AS DEADLINE, STIPEND, REQUIRED_SKILLS, TAGS, ELIGIBLE_EDUCATION, MIN_CGPA,
+      MIN_GRAD_YEAR, MAX_GRAD_YEAR, ELIGIBILITY_TEXT, THEMES, TEAM_SIZE, APPLY_URL, SOURCE_NAME, SOURCE_URL,
+      TO_VARCHAR(LAST_CHECKED_AT, 'YYYY-MM-DD') AS LAST_CHECKED_AT, VERIFICATION
+    FROM ${FQ}.OPPORTUNITIES
+    WHERE IS_DEMO_DATA = FALSE AND DEADLINE >= CURRENT_DATE() AND STARTSWITH(APPLY_URL, 'https://')
+    ORDER BY DEADLINE, TITLE`);
+  cache = { at: Date.now(), rows };
+  return rows;
+}
+
+export default handler(["GET"], async (req, res) => {
+  const q = req.query;
+  const rows = await openListings();
+  if (q.id) {
+    const id = String(q.id);
+    if (!OPP_RE.test(id)) throw new HttpError(400, "Invalid opportunity id.");
+    const o = rows.find((r) => r.OPPORTUNITY_ID === id);
+    if (!o) throw new HttpError(404, "Opportunity not found or closed.");
+    return ok(res, o);
+  }
+  const words = String(q.q || "").toLowerCase().slice(0, 120).split(/\s+/).filter(Boolean);
+  const cat = String(q.category || ""), mode = String(q.mode || "");
+  const page = Math.max(1, parseInt(q.page, 10) || 1);
+  const size = Math.min(50, Math.max(1, parseInt(q.pageSize, 10) || 12));
+  let out = rows.filter((o) =>
+    (!cat || o.CATEGORY === cat || (cat === "Hackathons" && o.CATEGORY === "Competitions")) &&
+    (!mode || o.MODE === mode) &&
+    words.every((w) => [o.TITLE, o.ORGANIZATION, o.DESCRIPTION, o.REQUIRED_SKILLS, o.TAGS, o.LOCATION].join(" ").toLowerCase().includes(w)));
+  if (q.sort === "late") out = [...out].reverse();
+  const counts = {};
+  rows.forEach((o) => { counts[o.CATEGORY] = (counts[o.CATEGORY] || 0) + 1; });
+  return ok(res, {
+    total: out.length, page, pageSize: size, items: out.slice((page - 1) * size, page * size),
+    stats: { open: rows.length, organizations: new Set(rows.map((o) => o.ORGANIZATION)).size, byCategory: counts,
+      sources: [...new Set(rows.map((o) => o.SOURCE_NAME))] },
+  }, { "Cache-Control": "public, max-age=60, s-maxage=300" });
+});
