@@ -2,6 +2,8 @@
 
 **Discover Opportunities. Unlock Your Potential.**
 
+[![Live](https://img.shields.io/badge/live-pathbridge--blush.vercel.app-2563EB)](https://pathbridge-blush.vercel.app) ![Vercel](https://img.shields.io/badge/deployed%20on-Vercel-000000) ![Snowflake](https://img.shields.io/badge/database-Snowflake-29B5E8) ![Tests](https://img.shields.io/badge/tests-32%20pytest%20%2B%2071%20API%2FE2E-16A34A) [![License: MIT](https://img.shields.io/badge/license-MIT-64748B)](LICENSE)
+
 PathBridge connects students with real opportunities — scholarships, internships, jobs, hackathons, competitions, events, certifications and tech programs — and helps them apply and track every application in one place. Organizations can publish opportunities for review and contact the PathBridge team.
 
 **Live demo:** https://pathbridge-blush.vercel.app · **Repository:** https://github.com/harshal2007-tech/PathBridge
@@ -226,4 +228,4 @@ tests/                  pytest suites and web API / live E2E suites
 
 ---
 
-Built for PuneHacks by Harshal Karchkhed.
+Built for PuneHacks by Harshal Karchkhed · Licensed under the [MIT License](LICENSE).
