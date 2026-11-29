@@ -32,3 +32,7 @@ LIVE_SNAPSHOT_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "d
 PBKDF2_ITERATIONS = 310_000
 MAX_FAILED_LOGINS = 5
 LOCKOUT_MINUTES = 15
+AUTH_RATE_LIMIT = int(os.getenv("PATHBRIDGE_AUTH_RATE_LIMIT", "10"))  # attempts per client per window
+AUTH_RATE_WINDOW_SECONDS = int(os.getenv("PATHBRIDGE_AUTH_RATE_WINDOW", "300"))
+SESSION_IDLE_MINUTES = int(os.getenv("PATHBRIDGE_SESSION_IDLE_MINUTES", "30"))
+SESSION_MAX_HOURS = int(os.getenv("PATHBRIDGE_SESSION_MAX_HOURS", "8"))

@@ -7,9 +7,16 @@ textColor = "#FFFFFF"
 
 [server]
 headless = true
+# Security: keep CSRF (XSRF) protection and same-origin CORS restrictions ON.
+enableXsrfProtection = true
+enableCORS = true
+maxUploadSize = 1
+runOnSave = false
 
 [browser]
 gatherUsageStats = false
 
 [client]
 toolbarMode = "minimal"
+# Never show stack traces to students; errors are logged server-side.
+showErrorDetails = "none"

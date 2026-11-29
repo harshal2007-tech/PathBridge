@@ -1,8 +1,9 @@
-"""Auth/profile, settings, eligibility, saved, application tracker and career roadmap views."""
+﻿"""Auth/profile, settings, eligibility, saved, application tracker and career roadmap views."""
 from __future__ import annotations
 
 import json
 import os
+import time
 from datetime import date
 
 import streamlit as st
@@ -10,7 +11,7 @@ import streamlit as st
 from ai_engine import roadmap
 from ai_engine.eligibility import check
 from ai_engine.recommender import score
-from backend import auth
+from backend import services
 from components import ui
 from config import settings
 from database.seed_data import CATEGORIES, EDUCATION_LEVELS
@@ -32,6 +33,7 @@ def profile_completion(s: dict) -> tuple[int, list[str]]:
 def _after_login(student_id: str, next_page: str | None = None):
     ss = st.session_state
     ss.student_id = student_id
+    ss._login_at = ss._last_seen = time.time()
     state.invalidate()
     ss._next_nav = next_page or ss.pop("after_login", None) or "Dashboard"
     state.flash("Welcome to PathBridge")
@@ -62,11 +64,11 @@ def auth_page():
                     if pw != pw2:
                         st.error("Passwords do not match.")
                     else:
-                        try:
-                            _after_login(auth.register(store, name, email, pw), "Profile")
+                        res = services.register(store, state.client_key(), name, email, pw)
+                        if res["ok"]:
+                            _after_login(res["data"]["student_id"], "Profile")
                             st.rerun()
-                        except auth.AuthError as ex:
-                            st.error(str(ex))
+                        st.error(res["error"])
             else:
                 st.markdown("#### Welcome back")
                 with st.form("login_form"):
@@ -74,11 +76,11 @@ def auth_page():
                     pw = st.text_input("Password", type="password", max_chars=128)
                     ok = st.form_submit_button("Sign in", type="primary", width="stretch")
                 if ok:
-                    try:
-                        _after_login(auth.login(store, email, pw))
+                    res = services.login(store, state.client_key(), email, pw)
+                    if res["ok"]:
+                        _after_login(res["data"]["student_id"])
                         st.rerun()
-                    except auth.AuthError as ex:
-                        st.error(str(ex))
+                    st.error(res["error"])
         st.caption("Your data is private to your account. Passwords are stored only as salted hashes.")
 
 
@@ -122,15 +124,13 @@ def profile():
                             placeholder="e.g. Become a machine learning engineer at a product company")
         submitted = st.form_submit_button("Save profile", type="primary")
     if submitted:
-        if len(name.strip()) < 2:
-            st.error("Full name is required.")
+        rec = {"FULL_NAME": name, "EDUCATION_LEVEL": edu, "BRANCH": branch, "DEGREE": degree, "EDUCATION_YEAR": year,
+               "INSTITUTION": inst, "GRADUATION_YEAR": gy, "CGPA": cgpa, "LOCATION": loc, "SKILLS": skills,
+               "INTERESTS": interests, "CAREER_GOAL": goal}
+        res = services.update_profile(state.get_store(), st.session_state.student_id, rec)
+        if not res["ok"]:
+            st.error(res["error"])
             return
-        rec = {**{k: s.get(k) for k in ("STUDENT_ID", "EMAIL")},
-               "FULL_NAME": name.strip(), "EDUCATION_LEVEL": edu, "FIELD_OF_STUDY": branch.strip(), "BRANCH": branch.strip(),
-               "DEGREE": degree, "EDUCATION_YEAR": int(year), "INSTITUTION": inst.strip(), "GRADUATION_YEAR": int(gy),
-               "CGPA": round(float(cgpa), 2) or None, "LOCATION": loc.strip(), "SKILLS": _csv(skills),
-               "INTERESTS": _csv(interests), "CAREER_GOAL": goal.strip()}
-        state.get_store().upsert_student(rec)
         st.session_state.ai_cache = {}
         state.invalidate()
         state.flash("Profile saved")
@@ -236,12 +236,10 @@ def saved():
 # ---------------- Applications ----------------
 def _update_app(app_id: str):
     ss = st.session_state
-    status = ss[f"st_{app_id}"]
-    if status not in settings.APPLICATION_STATUSES:
-        return
-    state.get_store().update_application(app_id, ss.student_id, status, str(ss[f"nt_{app_id}"])[:2000])
+    res = services.set_application_status(state.get_store(), ss.student_id, app_id, ss[f"st_{app_id}"],
+                                          str(ss[f"nt_{app_id}"]))
     state.invalidate()
-    state.flash("Application updated")
+    state.flash("Application updated" if res["ok"] else res["error"])
 
 
 def _delete_app(app_id: str):

@@ -1,10 +1,14 @@
 """Session state, caching, auth and actions shared by all views."""
 from __future__ import annotations
 
+import secrets
+import time
+
 import streamlit as st
 
 from backend import auth
 from backend.repository import build_store
+from config import settings
 
 # (page, icon, requires_login)
 NAV = [
@@ -75,12 +79,38 @@ def init_state():
         if user:  # Streamlit in Snowflake: viewer already authenticated by Snowflake
             try:
                 ss.student_id = auth.sso_login(get_store(), user)
+                ss._auth_provider = "snowflake"
             except Exception:
                 ss.student_id = None
 
 
 def signed_in() -> bool:
     return bool(st.session_state.get("student_id"))
+
+
+def client_key() -> str:
+    """Rate-limit key: client IP when Streamlit exposes it, else the browser session."""
+    try:
+        ip = st.context.ip_address
+    except Exception:
+        ip = None
+    if ip:
+        return f"ip:{ip}"
+    st.session_state.setdefault("_client_nonce", secrets.token_hex(8))
+    return f"sess:{st.session_state._client_nonce}"
+
+
+def enforce_session_expiry():
+    """Expire sessions after inactivity or a maximum lifetime (server-side, per browser session)."""
+    ss = st.session_state
+    now = time.time()
+    if ss.get("student_id") and ss.get("_auth_provider") != "snowflake":
+        started, last = ss.get("_login_at", now), ss.get("_last_seen", now)
+        if now - last > settings.SESSION_IDLE_MINUTES * 60 or now - started > settings.SESSION_MAX_HOURS * 3600:
+            sign_out()
+            flash("Your session expired. Please sign in again.")
+            return
+    ss._last_seen = now
 
 
 def _memo(key: str, fn):

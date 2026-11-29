@@ -82,6 +82,7 @@ def sidebar():
 
 def main():
     state.init_state()
+    state.enforce_session_expiry()
     if "_next_nav" in st.session_state:  # deferred navigation (set after widgets rendered)
         st.session_state.nav = st.session_state.pop("_next_nav")
         st.session_state.detail_id = None
