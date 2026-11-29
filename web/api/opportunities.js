@@ -3,6 +3,9 @@ import { sql, FQ } from "./_lib/sf.js";
 
 let cache = { at: 0, rows: [] };
 const TTL = 10 * 60e3;
+// "Tech Opportunities": listings across categories whose skills, tags or title are technology-focused.
+const TECH_RE = /\b(software|developer|engineer(ing)?|python|java(script)?|react|node|web|app|ai|ml|machine learning|data|cloud|devops|cyber ?security|blockchain|web3|iot|robotics|sql|full ?stack|frontend|backend|programming|coding|tech)\b/i;
+export const isTech = (o) => TECH_RE.test([o.TITLE, o.REQUIRED_SKILLS, o.TAGS, o.THEMES].join(" "));
 
 /** Open, real (non-demo) listings from Snowflake, cached per function instance for 10 minutes. */
 export async function openListings() {
@@ -36,7 +39,7 @@ export default handler(["GET"], async (req, res) => {
   const page = Math.max(1, parseInt(q.page, 10) || 1);
   const size = Math.min(50, Math.max(1, parseInt(q.pageSize, 10) || 12));
   let out = rows.filter((o) =>
-    (!cat || o.CATEGORY === cat) &&
+    (!cat || o.CATEGORY === cat || (cat === "Certifications" && o.CATEGORY === "Courses and Certifications") || (cat === "Tech Opportunities" && isTech(o))) &&
     (!mode || o.MODE === mode) &&
     (!loc || String(o.LOCATION || "").toLowerCase().includes(loc)) &&
     (!edu || !o.ELIGIBLE_EDUCATION || o.ELIGIBLE_EDUCATION.split(",").map((s) => s.trim()).includes(edu)) &&
@@ -48,7 +51,7 @@ export default handler(["GET"], async (req, res) => {
   rows.forEach((o) => { counts[o.CATEGORY] = (counts[o.CATEGORY] || 0) + 1; });
   return ok(res, {
     total: out.length, page, pageSize: size, items: out.slice((page - 1) * size, page * size),
-    stats: { open: rows.length, organizations: new Set(rows.map((o) => o.ORGANIZATION)).size, byCategory: counts,
+    stats: { open: rows.length, organizations: new Set(rows.map((o) => o.ORGANIZATION)).size, byCategory: counts, tech: rows.filter(isTech).length,
       sources: [...new Set(rows.map((o) => o.SOURCE_NAME))] },
   }, { "Cache-Control": "public, max-age=60, s-maxage=300" });
 });

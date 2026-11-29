@@ -1,9 +1,56 @@
 // PathBridge web client. Talks only to its own /api (same origin). All data is rendered with textContent.
 "use strict";
 
+// Discover categories (display name -> icon). Certifications maps to stored "Courses and Certifications";
+// Tech Opportunities is a cross-category view of technology listings computed by the API.
 const CATS = {
-  Scholarships: "SC", Internships: "IN", Jobs: "JB", Fellowships: "FE", Hackathons: "HK", Competitions: "CP", Events: "EV", "Research Opportunities": "RE",
+  Scholarships: "award", Internships: "briefcase", Jobs: "building", Hackathons: "code", Events: "calendar",
+  Certifications: "cert", Competitions: "trophy", "Tech Opportunities": "cpu",
 };
+const PRIMARY_CATS = ["Scholarships", "Internships", "Jobs", "Hackathons", "Events"];
+const CAT_ALIAS = { "Courses and Certifications": "Certifications" };
+const ICONS = {
+  award: "M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM8.2 13.9 7 22l5-3 5 3-1.2-8.1",
+  briefcase: "M3 7h18v13H3zM8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18",
+  building: "M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M16 9h2a2 2 0 0 1 2 2v10M2 21h20M8 7h4M8 11h4M8 15h4",
+  code: "M16 18l6-6-6-6M8 6l-6 6 6 6",
+  calendar: "M3 5h18v16H3zM16 3v4M8 3v4M3 10h18",
+  cert: "M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5zM9 12l2 2 4-4",
+  trophy: "M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 6h3v2a3 3 0 0 1-3 3M7 6H4v2a3 3 0 0 0 3 3",
+  cpu: "M6 6h12v12H6zM9 9h6v6H9zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4",
+  grid: "M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z",
+  search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-4.3-4.3",
+  kanban: "M3 3h18v18H3zM8 7v10M12 7v6M16 7v8",
+  bookmark: "M6 3h12v18l-6-4-6 4z",
+  applied: "M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11",
+  user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0",
+  sliders: "M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6",
+  info: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-4M12 8h.01",
+  logout: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9",
+  mail: "M3 5h18v14H3zM3 6l9 7 9-7",
+  send: "M22 2 11 13M22 2l-7 20-4-9-9-4z",
+  list: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01",
+  layers: "M12 2 2 7l10 5 10-5zM2 17l10 5 10-5M2 12l10 5 10-5",
+};
+const SVGNS = "http://www.w3.org/2000/svg";
+function icon(name, cls = "i") {
+  const svg = document.createElementNS(SVGNS, "svg");
+  for (const [k, v] of Object.entries({ viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round", class: cls, "aria-hidden": "true" })) svg.setAttribute(k, v);
+  const p = document.createElementNS(SVGNS, "path"); p.setAttribute("d", ICONS[name] || ICONS.layers); svg.append(p);
+  return svg;
+}
+const catName = (c) => CAT_ALIAS[c] || c;
+const catIcon = (c) => $("div", { class: "ic" }, icon(CATS[catName(c)] || "layers"));
+const catCount = (stats, c) => c === "Tech Opportunities" ? (stats.tech || 0) : c === "Certifications" ? (stats.byCategory["Courses and Certifications"] || 0) : (stats.byCategory[c] || 0);
+/** PathBridge mark: a bridge arch spanning two pillars, on the brand neon tile. */
+function logoMark(cls = "logo") {
+  const wrap = $("span", { class: cls });
+  const svg = document.createElementNS(SVGNS, "svg");
+  for (const [k, v] of Object.entries({ viewBox: "0 0 32 32", fill: "none", stroke: "currentColor", "stroke-width": "2.6", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" })) svg.setAttribute(k, v);
+  for (const d of ["M4 23h24", "M8 23v-6", "M24 23v-6", "M16 23v-9", "M4 17c4-8 20-8 24 0"]) { const p = document.createElementNS(SVGNS, "path"); p.setAttribute("d", d); svg.append(p); }
+  wrap.append(svg); return wrap;
+}
+const brand = (cls = "brand") => $("a", { class: cls, href: "#/" }, logoMark(), $("span", { class: "wordmark" }, "Path", $("em", { text: "Bridge" })));
 const STATUSES = ["Saved", "Applied", "In Progress", "Interview", "Accepted", "Rejected", "Expired"];
 const EDU = ["High School", "Undergraduate", "Postgraduate", "Graduate"];
 const DEGREES = ["B.Tech / B.E.", "B.Sc", "BCA", "B.Com", "BBA", "B.A.", "M.Tech / M.E.", "M.Sc", "MCA", "MBA", "Diploma", "Class 11-12", "Other"];
@@ -151,10 +198,10 @@ function card(o) {
   const saveBtn = $("button", { class: "btn sm", text: t ? (t.STATUS === "Saved" ? "Saved ✓" : t.STATUS) : "Save" });
   saveBtn.addEventListener("click", () => saveOpp(o.OPPORTUNITY_ID, saveBtn));
   return $("article", { class: "card" },
-    $("div", { class: "head" }, $("div", { class: "ic", text: CATS[o.CATEGORY] || "PB" }),
-      $("div", { class: "grow" }, $("div", { class: "t", text: o.TITLE }), $("div", { class: "o", text: o.ORGANIZATION })),
+    $("div", { class: "head" }, catIcon(o.CATEGORY),
+      $("div", { class: "grow" }, $("span", { class: "cat-badge", text: catName(o.CATEGORY) }), $("div", { class: "t", text: o.TITLE }), $("div", { class: "o", text: o.ORGANIZATION })),
       o.match != null ? $("div", { class: "match" }, $("b", { text: `${o.match}%` }), $("span", { text: "match" })) : null),
-    $("div", { class: "chips" }, deadlineChip(o.DEADLINE), $("span", { class: "chip", text: o.CATEGORY }),
+    $("div", { class: "chips" }, deadlineChip(o.DEADLINE),
       $("span", { class: "chip", text: o.LOCATION || o.MODE }), o.eligible === true ? $("span", { class: "chip neon", text: "Eligible" }) : null,
       t ? badge(t.STATUS) : null),
     o.DESCRIPTION ? $("div", { class: "desc", text: o.DESCRIPTION.slice(0, 160) + (o.DESCRIPTION.length > 160 ? "..." : "") }) : null,
@@ -192,7 +239,7 @@ async function home() {
     ...head("Categories", "Browse by category", "Every kind of opportunity a student needs, in one place."),
     $("div", { class: "grid g4" }, Object.keys(CATS).map((c) =>
       $("a", { class: "tile", href: `#/explore/${encodeURIComponent(c)}` },
-        $("div", { class: "ic", text: CATS[c] }), $("b", { text: c }), $("span", { text: `${d.stats.byCategory[c] || 0} open` })))),
+        $("div", { class: "ic" }, icon(CATS[c])), $("b", { text: c }), $("span", { text: `${catCount(d.stats, c)} open` })))),
     ...head("Featured", "Closing soon", "Real listings from trusted public sources."),
     $("div", { class: "grid g3" }, featured.map(card)),
     ...head("How it works", "From discovery to application"),
@@ -204,6 +251,18 @@ async function home() {
     ].map(([n, t, x]) => $("div", { class: "feature" }, $("div", { class: "num", text: n }), $("h4", { text: t }), $("p", { text: x })))),
     $("div", { class: "notice", text: `Sources: ${d.stats.sources.join(" · ")} · plus official links to NSP, AICTE and Buddy4Study.` }),
   ];
+}
+
+/** Category navigation shown at the top of Discover: 5 primary categories, then 3 more. */
+function catNav(stats, active) {
+  const item = (c) => $("a", { class: `cat-tab${c === active ? " on" : ""}`, href: `#/explore/${encodeURIComponent(c)}`, "aria-current": c === active ? "page" : false },
+    icon(CATS[c]), $("span", { class: "cat-label", text: c }), $("span", { class: "cat-count", text: catCount(stats, c) }));
+  return $("nav", { class: "catnav", "aria-label": "Opportunity categories" },
+    $("div", { class: "cat-row" },
+      $("a", { class: `cat-tab all${!active ? " on" : ""}`, href: "#/explore", "aria-current": !active ? "page" : false }, icon("layers"), $("span", { class: "cat-label", text: "All" }), $("span", { class: "cat-count", text: stats.open })),
+      PRIMARY_CATS.map(item)),
+    $("div", { class: "cat-more" }, $("span", { class: "cat-more-label", text: "More categories" }),
+      Object.keys(CATS).filter((c) => !PRIMARY_CATS.includes(c)).map(item)));
 }
 
 async function explore(cat) {
@@ -228,6 +287,7 @@ async function explore(cat) {
   const loc = debounce(input(st.loc, { placeholder: "Location (e.g. Pune, Online)", maxlength: "60", "aria-label": "Location", id: "f-loc" }), "loc");
   const sel = (opts, val, key, label) => select(opts, val, { "aria-label": label, onchange: (e) => go({ [key]: e.target.value, page: 1 }) });
   const out = [
+    catNav(d.stats, cat || st.cat),
     ...head(cat ? "Category" : "Discover", cat || "Discover opportunities", "Real, open listings with deadlines, eligibility and links to the official website."),
     $("div", { class: "filters f7" }, search,
       cat ? $("a", { class: "btn", href: "#/explore", text: "All categories" }) : sel([["", "All categories"], ...Object.keys(CATS)], st.cat, "cat", "Category"),
@@ -239,7 +299,7 @@ async function explore(cat) {
     $("div", { class: "row between" }, $("div", { class: "count" }, $("b", { text: d.total }), " opportunities found"),
       (st.q || st.loc || st.edu || st.dl || st.mode || (!cat && st.cat)) ? $("a", { class: "btn sm", href: `#/explore${cat ? "/" + encodeURIComponent(cat) : ""}`, text: "Clear filters" }) : null),
     items.length ? $("div", { class: "grid g2" }, items.map(card))
-      : empty("No open opportunities match", cat && !d.stats.byCategory[cat] ? `There are no verified open ${cat.toLowerCase()} right now. We only list real opportunities from trusted sources - check back soon.` : "Try a broader search or remove a filter."),
+      : empty("No open opportunities match", cat && !catCount(d.stats, cat) ? `There are no verified open ${cat.toLowerCase()} right now. We only list real opportunities from trusted sources - check back soon.` : "Try a broader search or remove a filter."),
     pages > 1 ? $("div", { class: "pager" },
       $("button", { class: "btn sm", disabled: st.page <= 1 ? "disabled" : false, onclick: () => go({ page: st.page - 1 }), text: "Previous" }),
       $("span", { text: `Page ${Math.min(st.page, pages)} of ${pages}` }),
@@ -371,7 +431,7 @@ function authPage(mode) {
     nameLabel.textContent = org ? "Organization name *" : "Full name *"; contactField.hidden = !org;
   });
   const btn = $("button", { class: "btn primary w100", type: "submit", text: isReg ? "Create account" : "Sign in" });
-  const form = $("form", { class: "panel form auth", novalidate: "novalidate" },
+  const form = $("form", { class: "panel form auth", novalidate: "novalidate" }, $("div", { class: "auth-brand" }, brand()),
     $("h2", { text: isReg ? "Create your free account" : "Welcome back" }),
     $("p", { class: "sub", text: isReg ? "Choose your account type to get started." : "Sign in to your PathBridge account." }),
     isReg ? roleSeg : null,
@@ -407,7 +467,7 @@ function recoveryCodePage() {
   const btn = $("button", { class: "btn primary w100", disabled: "disabled", text: "Continue" });
   ack.addEventListener("change", () => { btn.disabled = !ack.checked; });
   btn.addEventListener("click", () => { S.recovery = null; location.hash = next; });
-  return [$("div", { class: "panel form auth" },
+  return [$("div", { class: "panel form auth" }, $("div", { class: "auth-brand" }, brand()),
     $("h2", { text: "Save your recovery code" }),
     $("p", { class: "sub", text: "If you forget your password, you'll need this code to reset it. It is shown only once and we store only a hash of it." }),
     $("div", { class: "code", text: code }),
@@ -420,7 +480,7 @@ function forgotPage() {
   const code = input("", { maxlength: "30", placeholder: "XXXX-XXXX-XXXX-XXXX-XXXX", autocomplete: "one-time-code", required: "required" });
   const err = $("p", { class: "err-text" });
   const btn = $("button", { class: "btn primary w100", type: "submit", text: "Verify recovery code" });
-  const form = $("form", { class: "panel form auth", novalidate: "novalidate" },
+  const form = $("form", { class: "panel form auth", novalidate: "novalidate" }, $("div", { class: "auth-brand" }, brand()),
     $("h2", { text: "Forgot password" }),
     $("p", { class: "sub", text: "Enter your account email and the recovery code you saved when you created your account." }),
     field("Email *", email), field("Recovery code *", code), err, btn,
@@ -438,7 +498,7 @@ function resetPage() {
   const pw = passwordInput("New password", "new-password"), pw2 = passwordInput("Confirm new password", "new-password");
   const err = $("p", { class: "err-text" }), out = $("div");
   const btn = $("button", { class: "btn primary w100", type: "submit", text: "Reset password" });
-  const form = $("form", { class: "panel form auth", novalidate: "novalidate" },
+  const form = $("form", { class: "panel form auth", novalidate: "novalidate" }, $("div", { class: "auth-brand" }, brand()),
     $("h2", { text: "Reset password" }), $("p", { class: "sub", text: `Choose a new password for ${resetState.email}.` }),
     field("New password *", pw, "8+ characters with letters and numbers"), field("Confirm new password *", pw2), err, btn, out);
   form.addEventListener("submit", busy(btn, err, async () => {
@@ -553,7 +613,7 @@ async function savedPage() {
       const o = { ...t, DESCRIPTION: "" };
       const url = safeUrl(t.APPLY_URL);
       return $("article", { class: "card" },
-        $("div", { class: "head" }, $("div", { class: "ic", text: CATS[t.CATEGORY] || "PB" }),
+        $("div", { class: "head" }, catIcon(t.CATEGORY),
           $("div", { class: "grow" }, $("a", { class: "t", href: `#/opportunity/${encodeURIComponent(t.OPPORTUNITY_ID)}`, text: t.TITLE }), $("div", { class: "o", text: t.ORGANIZATION }))),
         $("div", { class: "chips" }, badge(t.STATUS), deadlineChip(t.DEADLINE), $("span", { class: "chip", text: t.CATEGORY })),
         $("div", { class: "src", text: `Saved ${fmt(t.SAVED_AT)} · ${url ? "Official website: " + host(url) : "Official link unavailable"}` }),
@@ -803,10 +863,10 @@ const orgSettingsPage = () => [...head("Settings", "Organization settings"),
       $("a", { class: "btn sm mt", href: "#/org/profile", text: "Edit organization profile" }), $("button", { class: "btn mt", text: "Log out", onclick: logout })))];
 
 // ---------- chrome, guards & router ----------
-const USER_NAV = [["#/dashboard", "DB", "Dashboard"], ["#/explore", "DS", "Discover Opportunities"], ["#/tracker", "TR", "My Tracker"], ["#/saved", "SV", "Saved Opportunities"],
-  ["#/applied", "AP", "Applied Opportunities"], ["#/profile", "PR", "Profile"], ["#/settings", "ST", "Settings"], null, ["#/about", "AB", "About PathBridge"], ["#/contact", "CT", "Contact Us"]];
-const ORG_NAV = [["#/org", "OV", "Overview"], ["#/org/profile", "PR", "Organization Profile"], ["#/org/submit", "SB", "Submit Opportunity"], ["#/org/submissions", "MS", "My Submissions"],
-  ["#/org/messages", "MG", "Messages / Contact Admin"], ["#/org/settings", "ST", "Settings"], null, ["#/explore", "DS", "Browse Opportunities"], ["#/about", "AB", "About PathBridge"]];
+const USER_NAV = [["#/dashboard", "grid", "Dashboard"], ["#/explore", "search", "Discover Opportunities"], ["#/tracker", "kanban", "My Tracker"], ["#/saved", "bookmark", "Saved Opportunities"],
+  ["#/applied", "applied", "Applied Opportunities"], ["#/profile", "user", "Profile"], ["#/settings", "sliders", "Settings"], null, ["#/about", "info", "About"]];
+const ORG_NAV = [["#/org", "grid", "Overview"], ["#/org/profile", "building", "Organization Profile"], ["#/org/submit", "send", "Submit Opportunity"], ["#/org/submissions", "list", "My Submissions"],
+  ["#/org/messages", "mail", "Messages / Contact Admin"], ["#/org/settings", "sliders", "Settings"], null, ["#/explore", "search", "Browse Opportunities"], ["#/about", "info", "About"]];
 let sideOpen = false;
 function renderChrome() {
   const links = document.getElementById("navlinks"), slot = document.getElementById("navauth");
@@ -821,9 +881,10 @@ function sidebar(path) {
   const cur = "#" + path;
   const best = nav.filter(Boolean).map((n) => n[0]).filter((h) => cur === h || cur.startsWith(h + "/")).sort((a, b) => b.length - a.length)[0];
   return $("aside", { class: `side${sideOpen ? " open" : ""}`, "aria-label": "Account navigation" },
+    brand("brand side-brand"),
     $("div", { class: "who" }, avatarEl(S.me.name, isUser() ? S.avatarV : null), $("div", {}, $("b", { text: S.me.name }), $("span", { text: isOrg() ? "Organization" : "Student" }))),
-    nav.map((n) => n ? $("a", { href: n[0], class: n[0] === best ? "on" : "", onclick: () => { sideOpen = false; } }, $("span", { class: "k", text: n[1] }), n[2]) : $("div", { class: "sep" })),
-    $("div", { class: "sep" }), $("button", { onclick: logout }, $("span", { class: "k", text: "LO" }), "Logout"));
+    nav.map((n) => n ? $("a", { href: n[0], class: n[0] === best ? "on" : "", "aria-current": n[0] === best ? "page" : false, onclick: () => { sideOpen = false; } }, icon(n[1]), $("span", { text: n[2] })) : $("div", { class: "sep" })),
+    $("div", { class: "sep" }), $("button", { onclick: logout }, icon("logout"), $("span", { text: "Logout" })));
 }
 
 const ROUTES = {
