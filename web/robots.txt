@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Disallow: /api/auth
+Disallow: /api/profile
+Disallow: /api/tracker
+Disallow: /api/dashboard
+Disallow: /api/files
+Disallow: /api/org
+Disallow: /api/contact
+
+Sitemap: https://pathbridge-blush.vercel.app/sitemap.xml

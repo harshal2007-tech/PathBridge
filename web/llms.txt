@@ -1,0 +1,23 @@
+# PathBridge
+
+> PathBridge is a student opportunity-discovery and application-tracking platform. Students find real scholarships, internships, jobs, hackathons, competitions, events, certifications and tech opportunities from trusted public sources, apply on the official website, and track every application. Organizations submit opportunities for review and contact the PathBridge team.
+
+## Key facts
+- Live site: https://pathbridge-blush.vercel.app
+- Source code: https://github.com/harshal2007-tech/PathBridge
+- Categories: Scholarships, Internships, Jobs, Hackathons, Events, Certifications, Competitions, Tech Opportunities
+- Account types: Student and Organization, with role-based access control
+- Tracker statuses: Saved, Applied, In Progress, Interview, Accepted, Rejected, Expired
+- Data sources: Unstop, Devpost and Hack Club public APIs (robots.txt respected); official links to NSP, AICTE and Buddy4Study
+- Stack: vanilla JavaScript frontend, Vercel Serverless Functions (Node.js), Snowflake database via SQL API, Streamlit in Snowflake with Cortex AI
+- Security: PBKDF2 password hashing, signed HttpOnly sessions, CSRF protection, rate limiting, strict CSP, parameterized SQL
+
+## Pages
+- [Home](https://pathbridge-blush.vercel.app/#/): overview and featured opportunities
+- [Discover](https://pathbridge-blush.vercel.app/#/explore): search and filter all open opportunities
+- [About](https://pathbridge-blush.vercel.app/#/about): mission, problem and how it works
+- [Contact](https://pathbridge-blush.vercel.app/#/contact): message the PathBridge team
+
+## Public API
+- [Health](https://pathbridge-blush.vercel.app/api/health): database status and open listing count
+- [Opportunities](https://pathbridge-blush.vercel.app/api/opportunities): JSON list with search (q), category, location, deadline, mode, sort and page parameters
