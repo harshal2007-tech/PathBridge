@@ -89,7 +89,7 @@ def render():
     feats = [("hub", "One place for everything", "Hackathons, internships, jobs, scholarships, events and mentorship - no more hunting across dozens of sites."),
              ("verified", "Source transparency", "Every listing shows where it came from and when it was last updated, with a link to the official page."),
              ("rule", "Eligibility at a glance", "Know whether you qualify before you spend hours on an application."),
-             ("view_kanban", "Track every application", "Save opportunities and move applications from Interested to Selected.")]
+             ("view_kanban", "Track every application", "Save opportunities and move applications from Saved to Accepted.")]
     cols = st.columns(4)
     for col, (ic, t, d) in zip(cols, feats):
         col.markdown(f'<div class="pb-feature"><div class="num">{ui.icon(ic)}</div><h4>{t}</h4><p>{d}</p></div>',

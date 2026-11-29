@@ -24,7 +24,7 @@ LIVE_REFRESH_SECONDS = int(os.getenv("PATHBRIDGE_LIVE_REFRESH_SECONDS", "4"))
 LOCAL_STORE_PATH = os.getenv("PATHBRIDGE_LOCAL_STORE") or os.path.join(
     os.path.dirname(os.path.dirname(__file__)), ".local_data", "store.json")
 
-APPLICATION_STATUSES = ["Interested", "Saved", "Applied", "Interview", "Selected", "Rejected"]
+APPLICATION_STATUSES = ["Saved", "Applied", "In Progress", "Interview", "Accepted", "Rejected", "Expired"]
 DEFAULT_STUDENT_ID = "STU-DEMO-001"
 PAGE_SIZE = 12
 LIVE_SNAPSHOT_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "opportunities_live.json")

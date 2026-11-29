@@ -96,7 +96,7 @@ def test_save_track_and_update_application(at):
     _nav(at, "Applications")
     status = next(s for s in at.selectbox if s.key and s.key.startswith("st_"))
     aid = status.key[3:]
-    assert status.value == "Interested"
+    assert status.value == "Saved"
     status.set_value("Interview")
     at.text_area(key=f"nt_{aid}").set_value("Round 1 scheduled")
     at.button(key=f"up_{aid}").click().run()

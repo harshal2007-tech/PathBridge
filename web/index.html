@@ -7,29 +7,29 @@
   <meta name="description" content="Your gateway to hackathons, internships, scholarships, jobs, and career opportunities.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css?v=202611291547">
-  <script src="/app.js?v=202611291547" defer></script>
+  <link rel="stylesheet" href="/styles.css?v=20261129-3">
+  <script src="/app.js?v=20261129-3" defer></script>
 </head>
 <body>
   <header class="nav">
     <div class="wrap nav-in">
-      <a class="brand" href="#/" data-route="home"><span class="logo">P</span>PathBridge</a>
-      <nav class="links" id="navlinks">
-        <a href="#/explore">Explore</a>
+      <a class="brand" href="#/"><span class="logo">P</span>PathBridge</a>
+      <nav class="links" id="navlinks" aria-label="Main">
+        <a href="#/explore">Discover</a>
         <a href="#/explore/Hackathons">Hackathons</a>
         <a href="#/explore/Internships">Internships</a>
         <a href="#/explore/Jobs">Jobs</a>
         <a href="#/explore/Scholarships">Scholarships</a>
-        <a href="#/explore/Events">Events</a>
-        <a href="#/tracker">My tracker</a>
+        <a href="#/about">About</a>
+        <a href="#/contact">Contact</a>
       </nav>
-      <div id="navauth" style="display:flex;gap:8px"></div>
+      <div id="navauth" class="navauth"></div>
     </div>
   </header>
   <main id="app" class="wrap" aria-live="polite"><div class="loading">Loading opportunities...</div></main>
   <footer class="wrap footer">
     <span><b>PathBridge</b> &middot; Discover Opportunities. Unlock Your Potential.</span>
-    <span id="srcline">Listings link to their original sources. Always confirm details on the official site.</span>
+    <span><a href="#/about">About</a> &middot; <a href="#/contact">Contact</a> &middot; Listings link to their official sources.</span>
     <span>&copy; 2026 PathBridge</span>
   </footer>
 </body>

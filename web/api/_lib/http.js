@@ -43,8 +43,9 @@ export function handler(methods, fn) {
 
 // ---- sessions (HMAC-signed, HttpOnly, Secure, SameSite=Strict) ----
 const sign = (data) => crypto.createHmac("sha256", SECRET).update(data).digest("base64url");
-export function setSession(res, studentId) {
-  const payload = Buffer.from(JSON.stringify({ sid: studentId, exp: Date.now() + SESSION_HOURS * 3600e3 })).toString("base64url");
+export const ROLES = ["user", "organization"];
+export function setSession(res, id, role = "user") {
+  const payload = Buffer.from(JSON.stringify({ sid: id, role, exp: Date.now() + SESSION_HOURS * 3600e3 })).toString("base64url");
   res.setHeader("Set-Cookie", `pb_session=${payload}.${sign(payload)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${SESSION_HOURS * 3600}`);
 }
 export function clearSession(res) {
@@ -59,13 +60,17 @@ export function session(req) {
   if (sig.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
   try {
     const s = JSON.parse(Buffer.from(payload, "base64url").toString());
-    return s.exp > Date.now() && /^STU-[A-Z0-9-]{3,24}$/.test(s.sid) ? s.sid : null;
+    const role = s.role || "user";
+    const okId = role === "organization" ? /^ORG-[A-Z0-9-]{3,24}$/.test(s.sid) : /^STU-[A-Z0-9-]{3,24}$/.test(s.sid);
+    return s.exp > Date.now() && ROLES.includes(role) && okId ? { id: s.sid, role } : null;
   } catch { return null; }
 }
-export function requireUser(req) {
-  const sid = session(req);
-  if (!sid) throw new HttpError(401, "Please sign in to continue.");
-  return sid;
+/** Require a signed-in account with the given role (role-based access control). Returns the account id. */
+export function requireUser(req, role = "user") {
+  const s = session(req);
+  if (!s) throw new HttpError(401, "Please sign in to continue.");
+  if (role && s.role !== role) throw new HttpError(403, "Your account type cannot access this resource.");
+  return s.id;
 }
 
 export function rateLimit(req, bucket, limit = 10, windowMs = 5 * 60e3) {
@@ -101,7 +106,10 @@ export const clean = (v, max) => String(v ?? "").replace(/[\u0000-\u0008\u000b-\
 export const cleanCsv = (v) => [...new Set(String(v ?? "").split(",").map((x) => clean(x, 60)).filter(Boolean))].join(",").slice(0, 2000);
 export const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[A-Za-z]{2,24}$/;
 export const OPP_RE = /^[A-Z]{2,4}-[A-Z0-9-]{3,24}$/;
-export const STATUSES = ["Interested", "Saved", "Applied", "Interview", "Selected", "Rejected"];
+export const STATUSES = ["Saved", "Applied", "In Progress", "Interview", "Accepted", "Rejected", "Expired"];
+export const APPLIED_STATES = ["Applied", "In Progress", "Interview", "Accepted", "Rejected"];
+export const PASSWORD_RULE = (pw) => typeof pw === "string" && pw.length >= 8 && pw.length <= 128 && /[A-Za-z]/.test(pw) && /\d/.test(pw);
+export const httpsUrl = (u) => { try { const x = new URL(String(u || "").trim()); return x.protocol === "https:" && x.hostname.includes(".") ? x.href.slice(0, 500) : null; } catch { return null; } };
 export function body(req) {
   const b = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
   if (typeof b !== "object" || Array.isArray(b)) throw new HttpError(400, "Invalid JSON body");

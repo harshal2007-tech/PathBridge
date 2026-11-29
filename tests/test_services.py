@@ -56,7 +56,7 @@ def test_cross_student_application_access_blocked(tmp_path):
     b = services.register(store, "c", "Student B", "b@example.com", "Passw0rd123")["data"]["student_id"]
     store.add_application(a, "OPP-001")
     app_id = store.applications(a)[0]["APPLICATION_ID"]
-    assert services.set_application_status(store, b, app_id, "Selected")["error"] == "Application not found."
+    assert services.set_application_status(store, b, app_id, "Accepted")["error"] == "Application not found."
     assert not services.set_application_status(store, a, app_id, "Hacked")["ok"]
     assert services.set_application_status(store, a, app_id, "Applied")["ok"]
     assert store.applications(a)[0]["STATUS"] == "Applied"
@@ -70,6 +70,6 @@ def test_listing_dashboard_and_scholarships(tmp_path):
     sch = services.list_scholarships(OPPS)
     assert sch["ok"] and all(i["CATEGORY"] == "Scholarships" for i in sch["data"]["items"])
     d = services.dashboard(store, OPPS, sid)
-    assert d["ok"] and set(d["data"]["by_status"]) >= {"Interested", "Applied", "Selected"}
+    assert d["ok"] and set(d["data"]["by_status"]) >= {"Saved", "Applied", "Accepted"}
     assert all(isinstance(i.get("DEADLINE"), (str, type(None))) for i in res["data"]["items"])  # JSON-serializable
     assert date.today()

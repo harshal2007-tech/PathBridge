@@ -184,7 +184,7 @@ def track(opp_id: str):
     if any(a["OPPORTUNITY_ID"] == opp_id for a in applications()):
         flash("Already in your application tracker")
         return
-    get_store().add_application(st.session_state.student_id, opp_id, "Interested", "")
+    get_store().add_application(st.session_state.student_id, opp_id, "Saved", "")
     invalidate()
     flash("Added to your application tracker")
 

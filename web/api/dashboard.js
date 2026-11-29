@@ -1,6 +1,6 @@
 import { handler, ok, requireUser, STATUSES } from "./_lib/http.js";
-import { sql, FQ } from "./_lib/sf.js";
 import { openListings } from "./opportunities.js";
+import { trackerRows } from "./tracker.js";
 import { getProfile } from "./profile.js";
 
 const split = (v) => String(v || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
@@ -39,28 +39,39 @@ export function score(p, o) {
 }
 
 export default handler(["GET"], async (req, res) => {
-  const sid = requireUser(req);
-  const [profile, listings, saved, apps] = await Promise.all([
-    getProfile(sid), openListings(),
-    sql(`SELECT OPPORTUNITY_ID FROM ${FQ}.SAVED_OPPORTUNITIES WHERE STUDENT_ID = ?`, [sid]),
-    sql(`SELECT STATUS, OPPORTUNITY_ID FROM ${FQ}.APPLICATIONS WHERE STUDENT_ID = ?`, [sid]),
-  ]);
-  const scored = listings.map((o) => ({ ...o, ...score(profile, o) }));
+  const sid = requireUser(req, "user");
+  const [profile, listings, tracker] = await Promise.all([getProfile(sid), openListings(), trackerRows(sid)]);
+  const prefs = profile.PREFERENCES;
+  const scored = listings.map((o) => {
+    const s = score(profile, o);
+    // Preferred categories (Settings) give a small, visible boost.
+    if (prefs.preferredCategories.includes(o.CATEGORY)) { s.match = Math.min(100, s.match + 8); s.reasons.push(`In your preferred category: ${o.CATEGORY}`); }
+    return { ...o, ...s };
+  });
   const recs = scored.filter((o) => o.eligible).sort((a, b) => b.match - a.match || a.DEADLINE.localeCompare(b.DEADLINE));
-  const in7 = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
-  const tracked = new Set([...saved, ...apps].map((r) => r.OPPORTUNITY_ID));
-  const filled = ["FULL_NAME", "INSTITUTION", "DEGREE", "BRANCH", "GRADUATION_YEAR", "CGPA", "LOCATION", "SKILLS", "INTERESTS", "CAREER_GOAL"]
+  const today = new Date().toISOString().slice(0, 10);
+  const windowEnd = new Date(Date.now() + prefs.deadlineWindowDays * 864e5).toISOString().slice(0, 10);
+  const active = tracker.filter((t) => ["Saved", "Applied", "In Progress", "Interview"].includes(t.STATUS));
+  const upcoming = active.filter((t) => t.DEADLINE >= today && t.DEADLINE <= windowEnd).sort((a, b) => a.DEADLINE.localeCompare(b.DEADLINE));
+  const filled = ["FULL_NAME", "PHONE", "INSTITUTION", "EDUCATION_LEVEL", "BRANCH", "GRADUATION_YEAR", "LOCATION", "SKILLS", "INTERESTS", "BIO"]
     .filter((k) => profile[k] !== null && profile[k] !== "" && profile[k] !== undefined).length;
   return ok(res, {
-    profile: { name: profile.FULL_NAME, institution: profile.INSTITUTION, goal: profile.CAREER_GOAL, completion: Math.round(filled * 10) },
+    profile: { name: profile.FULL_NAME, institution: profile.INSTITUTION, goal: profile.CAREER_GOAL, completion: filled * 10,
+      avatarVersion: profile.AVATAR_VERSION },
+    prefs,
     stats: {
-      matches: recs.length, open: listings.length, closingThisWeek: recs.filter((o) => o.DEADLINE <= in7).length,
-      saved: saved.length, applications: apps.length,
-      byStatus: Object.fromEntries(STATUSES.map((s) => [s, apps.filter((a) => a.STATUS === s).length])),
+      totalOpportunities: listings.length, matches: recs.length,
+      saved: tracker.filter((t) => t.STATUS === "Saved").length,
+      submitted: tracker.filter((t) => t.APPLIED_AT).length,
+      inProgress: tracker.filter((t) => ["Applied", "In Progress", "Interview"].includes(t.STATUS)).length,
+      upcomingDeadlines: upcoming.length, deadlineWindowDays: prefs.deadlineWindowDays,
+      tracked: tracker.length,
+      byStatus: Object.fromEntries(STATUSES.map((s) => [s, tracker.filter((t) => t.STATUS === s).length])),
     },
     recommended: recs.slice(0, 6),
-    deadlines: scored.filter((o) => tracked.has(o.OPPORTUNITY_ID) || recs.slice(0, 8).includes(o))
-      .sort((a, b) => a.DEADLINE.localeCompare(b.DEADLINE)).slice(0, 6),
+    recent: [...listings].sort((a, b) => String(b.COLLECTED_AT).localeCompare(String(a.COLLECTED_AT))).slice(0, 4),
+    activity: tracker.slice(0, 6),
+    deadlines: upcoming.slice(0, 6),
     eligibility: Object.fromEntries(scored.map((o) => [o.OPPORTUNITY_ID, { match: o.match, eligible: o.eligible, checks: o.checks, reasons: o.reasons }])),
   });
 });

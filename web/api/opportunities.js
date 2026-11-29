@@ -10,7 +10,7 @@ export async function openListings() {
   const rows = await sql(`SELECT OPPORTUNITY_ID, TITLE, ORGANIZATION, CATEGORY, DESCRIPTION, LOCATION, MODE,
       TO_VARCHAR(DEADLINE, 'YYYY-MM-DD') AS DEADLINE, STIPEND, REQUIRED_SKILLS, TAGS, ELIGIBLE_EDUCATION, MIN_CGPA,
       MIN_GRAD_YEAR, MAX_GRAD_YEAR, ELIGIBILITY_TEXT, THEMES, TEAM_SIZE, APPLY_URL, SOURCE_NAME, SOURCE_URL,
-      TO_VARCHAR(LAST_CHECKED_AT, 'YYYY-MM-DD') AS LAST_CHECKED_AT, VERIFICATION
+      TO_VARCHAR(LAST_CHECKED_AT, 'YYYY-MM-DD') AS LAST_CHECKED_AT, TO_VARCHAR(COLLECTED_AT, 'YYYY-MM-DD HH24:MI') AS COLLECTED_AT, VERIFICATION
     FROM ${FQ}.OPPORTUNITIES
     WHERE IS_DEMO_DATA = FALSE AND DEADLINE >= CURRENT_DATE() AND STARTSWITH(APPLY_URL, 'https://')
     ORDER BY DEADLINE, TITLE`);
@@ -30,13 +30,20 @@ export default handler(["GET"], async (req, res) => {
   }
   const words = String(q.q || "").toLowerCase().slice(0, 120).split(/\s+/).filter(Boolean);
   const cat = String(q.category || ""), mode = String(q.mode || "");
+  const loc = String(q.location || "").toLowerCase().slice(0, 60), edu = String(q.education || "");
+  const within = [7, 30, 90].includes(+q.deadline) ? +q.deadline : 0;
+  const limitDate = within ? new Date(Date.now() + within * 864e5).toISOString().slice(0, 10) : "";
   const page = Math.max(1, parseInt(q.page, 10) || 1);
   const size = Math.min(50, Math.max(1, parseInt(q.pageSize, 10) || 12));
   let out = rows.filter((o) =>
-    (!cat || o.CATEGORY === cat || (cat === "Hackathons" && o.CATEGORY === "Competitions")) &&
+    (!cat || o.CATEGORY === cat) &&
     (!mode || o.MODE === mode) &&
+    (!loc || String(o.LOCATION || "").toLowerCase().includes(loc)) &&
+    (!edu || !o.ELIGIBLE_EDUCATION || o.ELIGIBLE_EDUCATION.split(",").map((s) => s.trim()).includes(edu)) &&
+    (!limitDate || o.DEADLINE <= limitDate) &&
     words.every((w) => [o.TITLE, o.ORGANIZATION, o.DESCRIPTION, o.REQUIRED_SKILLS, o.TAGS, o.LOCATION].join(" ").toLowerCase().includes(w)));
   if (q.sort === "late") out = [...out].reverse();
+  if (q.sort === "new") out = [...out].sort((a, b) => String(b.COLLECTED_AT).localeCompare(String(a.COLLECTED_AT)));
   const counts = {};
   rows.forEach((o) => { counts[o.CATEGORY] = (counts[o.CATEGORY] || 0) + 1; });
   return ok(res, {
