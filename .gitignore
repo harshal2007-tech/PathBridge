@@ -1,0 +1,42 @@
+# Secrets & credentials - never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.p8
+*.key
+secrets.toml
+.streamlit/secrets.toml
+connections.toml
+config.toml.local
+credentials*.json
+*.token
+
+# Local data / runtime
+.local_data/
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# Environments
+.venv/
+venv/
+env/
+
+# IDE / OS
+.vscode/
+.idea/
+.snowflake/
+.DS_Store
+Thumbs.db
+desktop.ini
