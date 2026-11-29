@@ -31,7 +31,17 @@ const ICONS = {
   send: "M22 2 11 13M22 2l-7 20-4-9-9-4z",
   list: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01",
   layers: "M12 2 2 7l10 5 10-5zM2 17l10 5 10-5M2 12l10 5 10-5",
+  pin: "M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
+  clock: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2",
+  filter: "M3 4h18l-7 8v6l-4 2v-8z",
 };
+/** Visual status from the deadline: Closing Soon (7 days or less), Upcoming (events/hackathons further out), else Open. */
+function statusPill(o) {
+  const n = daysLeft(o.DEADLINE);
+  const [cls, txt] = n <= 7 ? ["closing", "Closing Soon"] : (["Events", "Hackathons"].includes(o.CATEGORY) && n > 30) ? ["upcoming", "Upcoming"] : ["open", "Open"];
+  return $("span", { class: `pill-status ${cls}`, text: txt });
+}
+const metaItem = (ic, text) => $("span", { class: "meta-item" }, icon(ic), $("span", { text }));
 const SVGNS = "http://www.w3.org/2000/svg";
 function icon(name, cls = "i") {
   const svg = document.createElementNS(SVGNS, "svg");
@@ -200,14 +210,17 @@ function card(o) {
   return $("article", { class: "card" },
     $("div", { class: "head" }, catIcon(o.CATEGORY),
       $("div", { class: "grow" }, $("span", { class: "cat-badge", text: catName(o.CATEGORY) }), $("div", { class: "t", text: o.TITLE }), $("div", { class: "o", text: o.ORGANIZATION })),
-      o.match != null ? $("div", { class: "match" }, $("b", { text: `${o.match}%` }), $("span", { text: "match" })) : null),
-    $("div", { class: "chips" }, deadlineChip(o.DEADLINE),
-      $("span", { class: "chip", text: o.LOCATION || o.MODE }), o.eligible === true ? $("span", { class: "chip neon", text: "Eligible" }) : null,
+      o.match != null ? $("div", { class: "match" }, $("b", { text: `${o.match}%` }), $("span", { text: "match" })) : statusPill(o)),
+    o.match != null ? $("div", { class: "row" }, statusPill(o)) : null,
+    $("div", { class: "meta" },
+      metaItem("clock", daysLeft(o.DEADLINE) <= 7 ? `${fmt(o.DEADLINE)} · ${daysLeft(o.DEADLINE) <= 0 ? "today" : daysLeft(o.DEADLINE) + "d left"}` : fmt(o.DEADLINE)),
+      metaItem("pin", o.LOCATION || o.MODE || "See listing")),
+    $("div", { class: "chips" }, $("span", { class: "chip", text: o.MODE || "Online" }),
+      o.eligible === true ? $("span", { class: "chip neon", text: "Eligible" }) : null,
       t ? badge(t.STATUS) : null),
     o.DESCRIPTION ? $("div", { class: "desc", text: o.DESCRIPTION.slice(0, 160) + (o.DESCRIPTION.length > 160 ? "..." : "") }) : null,
     $("div", { class: "facts" },
-      $("div", {}, "Eligibility: ", $("b", { text: String(o.ELIGIBILITY_TEXT || o.ELIGIBLE_EDUCATION || "See official page").slice(0, 60) })),
-      $("div", {}, "Deadline: ", $("b", { text: fmt(o.DEADLINE) }))),
+      $("div", {}, "Eligibility: ", $("b", { text: String(o.ELIGIBILITY_TEXT || o.ELIGIBLE_EDUCATION || "See official page").slice(0, 60) }))),
     (o.reasons || []).slice(0, 2).map((r) => $("div", { class: "src ok-text", text: `✓ ${r}` })),
     $("div", { class: "official", text: url ? `Official website: ${host(url)} · via ${o.SOURCE_NAME}` : `Official link unavailable · via ${o.SOURCE_NAME}` }),
     $("div", { class: "actions" },
@@ -289,7 +302,8 @@ async function explore(cat) {
   const out = [
     catNav(d.stats, cat || st.cat),
     ...head(cat ? "Category" : "Discover", cat || "Discover opportunities", "Real, open listings with deadlines, eligibility and links to the official website."),
-    $("div", { class: "filters f7" }, search,
+    $("div", { class: "searchbar" }, icon("search", "i search-ic"), search),
+    $("div", { class: "filters f7 fpanel" }, $("span", { class: "flabel" }, icon("filter"), "Filters"),
       cat ? $("a", { class: "btn", href: "#/explore", text: "All categories" }) : sel([["", "All categories"], ...Object.keys(CATS)], st.cat, "cat", "Category"),
       loc,
       sel([["", "Any eligibility"], ...EDU.map((e) => [e, `Open to ${e}`])], st.edu, "edu", "Eligibility"),
@@ -517,7 +531,7 @@ function resetPage() {
 async function dashPage() {
   const d = await dashboard();
   const st = d.stats;
-  const stat = (l, v, h, href) => $("a", { class: "panel stat", href }, $("div", { class: "l", text: l }), $("div", { class: "big", text: v }), $("div", { class: "h", text: h }));
+  const stat = (l, v, h, href, ic) => $("a", { class: "panel stat", href }, $("div", { class: "stat-top" }, $("div", { class: "l", text: l }), ic ? $("span", { class: "stat-ic" }, icon(ic)) : null), $("div", { class: "big", text: v }), $("div", { class: "h", text: h }));
   const soon = d.deadlines.filter((t) => daysLeft(t.DEADLINE) <= 3);
   return [
     $("section", { class: "banner row" }, avatarEl(d.profile.name, d.profile.avatarVersion, "avatar", "avatar lg"),
@@ -529,11 +543,11 @@ async function dashPage() {
     d.prefs.deadlineAlerts && soon.length ? $("div", { class: "alert" },
       `Deadline alert: ${soon.map((t) => `${t.TITLE.slice(0, 40)} (${daysLeft(t.DEADLINE) === 0 ? "today" : daysLeft(t.DEADLINE) + "d"})`).join(" · ")}`) : null,
     $("div", { class: "grid g4 mt" },
-      stat("Total opportunities", st.totalOpportunities, "open right now", "#/explore"),
-      stat("Saved", st.saved, "on your shortlist", "#/saved"),
-      stat("Applications submitted", st.submitted, "confirmed by you", "#/applied"),
-      stat("In progress", st.inProgress, "applied, in progress or interview", "#/tracker"),
-      stat("Upcoming deadlines", st.upcomingDeadlines, `tracked, next ${st.deadlineWindowDays} days`, "#/tracker")),
+      stat("Total opportunities", st.totalOpportunities, "open right now", "#/explore", "layers"),
+      stat("Saved", st.saved, "on your shortlist", "#/saved", "bookmark"),
+      stat("Applications submitted", st.submitted, "confirmed by you", "#/applied", "applied"),
+      stat("In progress", st.inProgress, "applied, in progress or interview", "#/tracker", "kanban"),
+      stat("Upcoming deadlines", st.upcomingDeadlines, `tracked, next ${st.deadlineWindowDays} days`, "#/tracker", "clock")),
     $("div", { class: "two mt2" },
       $("div", {}, ...head("For you", "Recommended opportunities", "Ranked by your skills, interests, education and goals."),
         d.recommended.length ? $("div", { class: "grid g2" }, d.recommended.map(card)) : empty("No matches yet", "Add skills and interests to your profile.", $("a", { class: "btn sm", href: "#/profile", text: "Edit profile" })),
